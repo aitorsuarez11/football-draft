@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FOOTBALL DRAFT - LaLiga EA Sports 2026/27</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    /* Campo de fútbol más vivo, luminoso y con franjas anchas */
+    .pitch-bg {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(74, 222, 128, 0.22) 0%, rgba(21, 128, 61, 0.28) 60%, rgba(20, 83, 45, 0.4) 100%),
+        repeating-linear-gradient(
+          0deg,
+          #166534 0px,
+          #166534 64px,
+          #15803d 64px,
+          #15803d 128px
+        );
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.35);
+    }
+    /* Animaciones breves y fluidas */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes cardDeal {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes slotPop {
+      0% { transform: translate(-50%, -50%) scale(0.68); opacity: 0.45; }
+      60% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    @keyframes shineSweep {
+      0% { transform: translateX(-125%) skewX(-20deg); opacity: 0; }
+      35% { opacity: 0.45; }
+      100% { transform: translateX(225%) skewX(-20deg); opacity: 0; }
+    }
+    @keyframes pickConfirm {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.96); filter: brightness(1.22); }
+      100% { transform: scale(1.02); opacity: 0.9; }
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.24s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-card-deal {
+      opacity: 0;
+      animation: cardDeal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-slot-pop { animation: slotPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-pick-confirm { animation: pickConfirm 0.15s ease-out forwards; }
+    .pulse-gold { animation: pulseGold 2s infinite; }
+
+    /* Estilos de tarjetas por valoración */
+    .card-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .card-shine::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      transform: translateX(-125%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .card-gold {
+      background: linear-gradient(145deg, #2d220a 0%, #131c26 62%, #0c1219 100%);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+    }
+    .card-gold::after {
+      background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.28), transparent);
+      animation: shineSweep 0.78s ease-out 0.14s forwards;
+    }
+    .card-emerald {
+      background: linear-gradient(145deg, #0d2b22 0%, #131c26 62%, #0c1219 100%);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+    .card-emerald::after {
+      background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.22), transparent);
+      animation: shineSweep 0.75s ease-out 0.12s forwards;
+    }
+    .card-silver {
+      background: linear-gradient(145deg, #1b2735 0%, #131c26 65%, #0c1219 100%);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Estilos para Drag & Drop táctil y Banquillo desplegable */
+    .drag-slot {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drop-target-active {
+      transform: translate(-50%, -50%) scale(1.16) !important;
+      filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.9));
+      z-index: 30 !important;
+    }
+    .bench-drop-active {
+      outline: 2px solid #10b981;
+      background-color: rgba(16, 185, 129, 0.16) !important;
+    }
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      transform: translate(-50%, -50%) scale(1.1);
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.75));
+      transition: transform 0.08s ease-out;
+    }
+    .bench-drawer {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
+    }
+    .bench-drawer.closed {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .bench-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-[#0f172a] text-slate-100">
+
+  <!-- Contenedor principal mobile-first -->
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#0f172a] shadow-2xl border-x border-slate-700/60">
+    <!-- Renderizado dinámico -->
+  </div>
+
+  <!-- Modal inferior de elección aleatoria de 5 jugadores -->
+  <div id="pick-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-[#131c26] border-t border-slate-700 rounded-t-3xl p-4 pb-6 animate-slide-up max-h-[88vh] flex flex-col">
+      <div class="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="pick-modal-title" class="text-lg font-extrabold text-white tracking-tight">Elige un jugador</h3>
+          <p id="pick-modal-subtitle" class="text-xs text-slate-400">5 elecciones aleatorias</p>
+        </div>
+        <button id="close-pick-modal" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold hover:bg-slate-700 active:scale-95 transition">✕</button>
+      </div>
+      <div id="pick-options-container" class="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto no-scrollbar pr-0.5 pb-8">
+        <!-- 5 cartas aleatorias -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para resumen de partido -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-[#131c26] border border-slate-700 rounded-3xl p-5 animate-fade-in shadow-2xl">
+      <div id="info-modal-content"></div>
+      <button id="close-info-modal" class="mt-4 w-full py-3 rounded-xl bg-[#10b981] hover:bg-emerald-400 active:scale-[0.98] font-bold text-slate-950 transition">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Ghost visual flotante para Drag & Drop -->
+  <div id="drag-ghost" class="hidden"></div>
+
+  <script>
+    // =========================================================================
+    // BASE DE DATOS EXACTA v13 - LALIGA EA SPORTS 2026/27 (383 FIELD + 49 GK)
+    // field: [Nombre, Posición, Club, País, Media, Vel, Reg, Tir, Pas, Def, Fis]
+    // gk:    [Nombre, Club, País, Media, Saq, Est, Pos, Ref, Fis]
+    // =========================================================================
+    const RAW_DB = {"field":[["Raphinha","LW, RW, CAM","FC Barcelona","Brasil",93,92,91,95,82,50,73],["Kylian Mbappé","ST, LW, CF","Real Madrid","Francia",93,97,92,90,81,36,78],["Lamine Yamal","RW, RM","FC Barcelona","España",92,90,94,88,87,35,75],["Jude Bellingham","CAM, CM, CF","Real Madrid","Inglaterra",91,85,91,89,88,78,87],["Vinícius Jr","LW, ST","Real Madrid","Brasil",90,95,91,84,82,30,69],["Pedri","CM, CAM","FC Barcelona","España",89,85,92,86,92,75,80],["Julián Álvarez","ST, CF, CAM","Atlético Madrid","Argentina",88,85,87,86,81,52,76],["Antonio Rüdiger","CB","Real Madrid","Alemania",84,71,66,52,64,86,84],["Federico Valverde","CM, RM, CDM","Real Madrid","Uruguay",87,88,84,82,85,82,86],["Arda Güler","CAM, RW, CM","Real Madrid","Turquía",88,82,89,84,91,52,76],["Pau Cubarsí","CB","FC Barcelona","España",87,81,68,42,83,86,83],["Rodri","CDM, CM","FC Barcelona","España",87,69,75,80,92,87,85],["Ademola Lookman","LW, ST, CF","Atlético Madrid","Nigeria",86,88,86,84,78,38,69],["Éder Militão","CB","Real Madrid","Brasil",86,84,71,50,72,85,82],["Ibrahima Konaté","CB","Real Madrid","Francia",86,82,66,42,66,86,85],["Rodrygo","RW, LW, ST","Real Madrid","Brasil",84,88,82,80,80,32,62],["Nico Williams","LW, LM, RW","Athletic Club","España",86,93,88,76,80,42,69],["Antony","RW, RM","Real Betis","Brasil",86,86,91,78,82,44,71],["Jules Koundé","RB, CB","FC Barcelona","Francia",85,84,76,52,78,85,80],["Fermín López","CAM, CM, LW","FC Barcelona","España",85,82,85,83,81,65,78],["Karim Adeyemi","LW, RW, ST","FC Barcelona","Alemania",85,96,81,79,72,42,72],["Dean Huijsen","CB","Real Madrid","España",85,75,68,48,81,84,82],["Marc Cucurella","LB, LM","Real Madrid","España",85,85,78,58,82,82,79],["Mikel Oyarzabal","ST, LW, CF","Real Sociedad","España",85,77,82,86,81,46,79],["João Cancelo","RB, LB, RM","FC Barcelona","Portugal",84,80,84,72,86,81,76],["Dani Olmo","CAM, LW, CM","FC Barcelona","España",84,78,87,81,84,58,65],["Frenkie de Jong","CM, CDM","FC Barcelona","Países Bajos",84,81,85,69,86,77,78],["Gabriel Jesus","ST, RW, LW","FC Barcelona","Brasil",84,83,85,81,74,44,72],["Anthony Gordon","LW, LM, RW","FC Barcelona","Inglaterra",84,90,83,76,77,48,71],["Dávid Hancko","CB, LB","Atlético Madrid","Eslovaquia",84,78,70,58,74,83,82],["Cristian Romero","CB","Atlético Madrid","Argentina",84,74,65,46,66,85,82],["Alejandro Grimaldo","LB, LM","Atlético Madrid","España",84,84,83,80,86,78,79],["Marcos Llorente","RM, CM, RB","Atlético Madrid","España",84,88,80,78,79,79,84],["Jonathan David","ST, CF","Atlético Madrid","Canadá",84,81,82,86,76,40,70],["Denzel Dumfries","RB, RM","Real Madrid","Países Bajos",84,85,76,66,74,81,86],["Aurélien Tchouaméni","CDM, CB, CM","Real Madrid","Francia",84,74,77,75,80,85,88],["Endrick","ST, RW, CF","Real Madrid","Brasil",84,88,82,81,70,35,72],["Yan Diomande","LW, RW","Real Madrid","Costa de Marfil",84,91,85,76,72,38,68],["Dani Vivian","CB","Athletic Club","España",84,76,62,42,65,84,83],["Iñaki Williams","RW, RM, ST","Athletic Club","Ghana",84,86,80,82,71,48,80],["Takefusa Kubo","RW, RM, CAM","Real Sociedad","Japón",84,86,86,78,80,44,62],["Isco","CAM, CM","Real Betis","España",84,69,89,84,88,58,71],["Cucho Hernández","ST, CF","Real Betis","Colombia",84,82,81,84,74,42,78],["Georges Mikautadze","ST, CF","Villarreal CF","Georgia",84,84,83,83,74,38,71],["Alejandro Balde","LB, LM","FC Barcelona","España",83,91,80,56,75,78,74],["Álex Baena","CAM, LM, CM","Atlético Madrid","España",83,79,84,78,85,65,70],["Ferland Mendy","LB","Real Madrid","Francia",83,85,75,56,69,81,82],["Eduardo Camavinga","CM, CDM, LB","Real Madrid","Francia",83,81,84,68,82,79,80],["Bernardo Silva","CM, CAM, RW","Real Madrid","Portugal",83,76,91,80,89,68,71],["Aymeric Laporte","CB","Athletic Club","España",83,64,68,61,82,84,80],["Nicolas Pépé","RW, RM, ST","Villarreal CF","Costa de Marfil",83,87,83,78,75,38,68],["Arnaut Danjuma","LW, LM, ST","Valencia CF","Países Bajos",83,86,82,79,74,42,70],["Andreas Christensen","CB, CDM","FC Barcelona","Dinamarca",82,69,64,46,74,84,79],["Gavi","CM, CDM, LW","FC Barcelona","España",82,78,83,66,80,79,80],["Marc Pubill","RB, RM","Atlético Madrid","España",82,83,73,55,70,80,81],["Robin Le Normand","CB","Atlético Madrid","España",82,68,60,40,65,83,84],["Alexander Sørloth","ST","Atlético Madrid","Noruega",82,78,74,84,68,42,87],["Raúl Asencio","CB, RB","Real Madrid","España",82,78,66,44,70,81,79],["Trent Alexander-Arnold","RB, RM, CM","Real Madrid","Inglaterra",82,78,80,72,91,77,73],["Álvaro Carreras","LB, LM","Real Madrid","España",82,84,77,62,76,78,77],["Oihan Sancet","CAM, CM, CF","Athletic Club","España",82,77,82,81,80,58,76],["Giovani Lo Celso","CAM, CM","Real Betis","Argentina",82,75,84,78,84,62,66],["Ez Abde","LW, LM, RW","Real Betis","Marruecos",82,89,83,73,72,42,66],["Renato Veiga","CB, LB, CDM","Villarreal CF","Portugal",82,76,68,52,72,79,82],["Alberto Moleiro","CAM, LW, CM","Villarreal CF","España",82,83,85,76,80,48,62],["Ayoze Pérez","ST, LW, CF","Villarreal CF","España",82,78,82,82,76,46,68],["Iago Aspas","ST, CF, RW","Celta de Vigo","España",82,74,83,84,82,38,62],["Bryan Zaragoza","LW, RW, LM","CA Osasuna","España",82,90,86,75,72,34,52],["Eric Garcia","CB, CDM, RB","FC Barcelona","España",81,70,68,48,76,83,74],["Lee Kang-in","CAM, RM, RW","Atlético Madrid","Corea del Sur",81,76,85,76,83,56,64],["Giuliano Simeone","RM, RW, ST","Atlético Madrid","Argentina",81,86,79,76,73,66,79],["Brahim Díaz","CAM, RW, LW","Real Madrid","Marruecos",81,81,85,79,80,38,60],["Álex Berenguer","LW, RW, LM","Athletic Club","España",81,82,81,77,76,52,68],["Igor Zubeldia","CB, CDM","Real Sociedad","España",81,72,64,44,70,81,79],["Ander Barrenetxea","LW, RW, LM","Real Sociedad","España",81,83,82,76,75,48,66],["Gonçalo Guedes","LW, RW, CF","Real Sociedad","Portugal",81,83,80,77,75,42,68],["Natan de Souza","CB","Real Betis","Brasil",81,74,62,42,64,79,82],["Fran García","LB, LM","Real Betis","España",81,88,77,56,74,75,72],["Seko Fofana","CM, CDM","Sevilla FC","Costa de Marfil",81,80,78,76,76,74,84],["Rubén Vargas","LW, RW, CAM","Sevilla FC","Suiza",81,83,81,75,74,48,66],["Chidera Ejuke","LW, RW","Sevilla FC","Nigeria",81,87,85,72,70,38,64],["José Gayà","LB, LM","Valencia CF","España",81,82,78,58,78,79,71],["Flavien Boyomo","CB","CA Osasuna","Camerún",81,76,60,38,62,79,82],["Andrei Rațiu","RB, RM","Rayo Vallecano","Rumanía",81,88,74,56,70,75,76],["Isi Palazón","RW, RM, CAM","Rayo Vallecano","España",81,80,82,77,79,52,68],["Javi Puado","LW, ST, RW","RCD Espanyol","España",81,82,79,77,74,46,68],["Djené Dakonam","CB, RB, CDM","Getafe CF","Togo",81,75,62,42,64,80,80],["Pablo Barrios","CM, CDM","Atlético Madrid","España",80,77,81,70,80,75,76],["Morten Hjulmand","CDM, CM","Atlético Madrid","Dinamarca",80,69,74,66,78,82,84],["Yeray Álvarez","CB","Athletic Club","España",80,72,61,42,65,81,79],["Álvaro Djaló","LW, RW, ST","Athletic Club","España",80,84,79,76,70,42,68],["Jon Aramburu","RB, LB","Real Sociedad","Venezuela",80,80,73,52,70,77,78],["Diego Llorente","CB","Real Betis","España",80,71,65,44,70,80,78],["Pablo Fornals","CAM, CM, RW","Real Betis","España",80,74,80,75,81,66,68],["Rodrigo Riquelme","LM, LW, CAM","Real Betis","España",80,82,82,74,78,52,66],["Logan Costa","CB","Villarreal CF","Cabo Verde",80,72,58,40,62,79,82],["Juan Foyth","RB, CB","Villarreal CF","Argentina",80,73,71,48,72,82,80],["Santiago Mouriño","CB, RB","Villarreal CF","Uruguay",80,78,60,42,64,77,80],["Sergi Cardona","LB, LM","Villarreal CF","España",80,80,74,56,74,77,78],["Tajon Buchanan","RM, RW, RB","Villarreal CF","Canadá",80,90,81,70,72,54,71],["Gerard Moreno","ST, CF, RW","Villarreal CF","España",80,70,80,82,79,44,70],["Ilias Akhomach","RW, RM","Villarreal CF","Marruecos",80,84,82,72,73,40,62],["Arouna Sangante","CB","Sevilla FC","Senegal",80,76,60,40,63,77,81],["Isaac Romero","ST, CF","Sevilla FC","España",80,81,76,78,68,42,77],["Mouctar Diakhaby","CB","Valencia CF","Guinea",80,72,58,42,62,78,82],["César Tárrega","CB","Valencia CF","España",80,70,56,38,63,79,82],["Harvey Elliott","CAM, RW, CM","Valencia CF","Inglaterra",80,76,83,76,82,54,62],["Jonathan Bamba","LW, LM, RW","Celta de Vigo","Costa de Marfil",80,84,79,73,73,48,68],["Abdul Mumin","CB","Rayo Vallecano","Ghana",80,76,58,40,60,78,82],["Álvaro García","LM, LW","Rayo Vallecano","España",80,88,79,73,74,54,68],["Roony Bardghji","RW, RM, CAM","FC Barcelona","Suecia",79,80,81,75,74,36,60],["Johnny Cardoso","CDM, CM","Atlético Madrid","Estados Unidos",79,76,75,70,76,79,80],["Carlos Espí","ST","Real Madrid","España",79,76,70,81,69,34,80],["Aitor Paredes","CB","Athletic Club","España",79,74,60,40,64,79,78],["Jesús Areso","RB, RM","Athletic Club","España",79,84,71,50,69,74,77],["Yuri Berchiche","LB, CB","Athletic Club","España",79,75,73,58,74,77,78],["Yangel Herrera","CM, CDM","Real Sociedad","Venezuela",79,72,74,72,76,78,82],["Orri Óskarsson","ST","Real Sociedad","Islandia",79,78,73,79,64,34,78],["Junior Firpo","LB, LM","Real Betis","Rep. Dominicana",79,81,74,58,72,74,76],["Troy Parrott","ST","Real Betis","Irlanda",79,79,76,78,68,38,74],["Tani Oluwaseyi","ST","Villarreal CF","Canadá",79,82,72,76,65,38,81],["Kike Salas","CB, LB","Sevilla FC","España",79,72,62,46,66,77,79],["Gabriel Suazo","LB, LM","Sevilla FC","Chile",79,80,75,58,74,75,74],["Félix Correia","LW, RW","Sevilla FC","Portugal",79,83,80,72,72,42,64],["Pablo Maffeo","RB, RM","Valencia CF","Argentina",79,80,74,52,70,76,75],["Javi Guerra","CM, CAM, CDM","Valencia CF","España",79,77,79,73,79,72,76],["Luis Rioja","LM, LW, RM","Valencia CF","España",79,83,79,74,74,54,70],["Umar Sadiq","ST","Valencia CF","Nigeria",79,81,74,77,64,34,82],["Hugo Duro","ST, CF","Valencia CF","España",79,76,75,79,68,48,76],["Óscar Mingueza","RB, RM, LB","Celta de Vigo","España",79,79,75,62,77,76,72],["Carl Starfelt","CB","Celta de Vigo","Suecia",79,68,56,38,63,79,80],["Ilaix Moriba","CM, CDM","Celta de Vigo","Guinea",79,81,75,72,75,74,78],["Alejandro Catena","CB","CA Osasuna","España",79,62,54,42,64,79,82],["Jon Moncayola","CM, CDM, RB","CA Osasuna","España",79,75,74,68,77,76,79],["Aimar Oroz","CAM, CM, LW","CA Osasuna","España",79,75,81,74,80,56,64],["Florian Lejeune","CB","Rayo Vallecano","Francia",79,58,56,56,70,80,81],["Marash Kumbulla","CB","RCD Espanyol","Albania",79,64,54,40,62,78,82],["Roberto Fernández","ST","RCD Espanyol","España",79,76,74,80,64,34,76],["Omar Alderete","CB","Getafe CF","Paraguay",79,66,56,44,63,79,82],["Borja Mayoral","ST, CF","Getafe CF","España",79,75,76,80,70,38,72],["Carles Pérez","RW, RM","Getafe CF","España",79,82,78,73,72,44,66],["Abdel Abqar","CB","Deportivo Alavés","Marruecos",79,70,56,38,62,78,81],["Carlos Vicente","RW, RM","Deportivo Alavés","España",79,84,77,71,74,50,70],["Yeremay Hernández","LW, LM, RW","Deportivo de A Coruña","España",79,84,81,72,73,40,60],["José Luis Morales","ST, LW, CF","Levante UD","España",79,80,76,77,72,40,66],["Gerard Martín","LB, CB","FC Barcelona","España",78,78,68,48,70,79,73],["Koke","CM, CDM","Atlético Madrid","España",78,62,75,68,83,76,70],["Robert Navarro","CAM, LW, RW","Athletic Club","España",78,78,80,72,77,46,62],["Gorka Guruzeta","ST, CF","Athletic Club","España",78,74,75,79,68,40,76],["Mamadou Sarr","CB","Real Sociedad","Senegal",78,76,63,40,64,75,78],["Arsen Zakharyan","CAM, CM, LW","Real Sociedad","Rusia",78,75,79,73,78,52,66],["Valentín Gómez","CB, LB","Real Betis","Argentina",78,74,64,42,67,77,76],["Nelson Deossa","CM, CDM","Real Betis","Colombia",78,77,77,70,74,72,79],["Dani Ceballos","CM, CDM","Real Betis","España",78,68,82,68,82,72,68],["Carlos Romero","LB, LM","Villarreal CF","España",78,82,74,54,73,74,72],["Santi Comesaña","CM, CDM","Villarreal CF","España",78,68,74,68,78,76,78],["Pape Gueye","CDM, CM","Villarreal CF","Senegal",78,72,72,66,74,79,82],["Juan Iglesias","RB, LB","Sevilla FC","España",78,79,71,52,70,74,76],["José Ángel Carmona","RB, CB","Sevilla FC","España",78,79,70,50,68,76,76],["Giorgi Kochorashvili","CM, CDM","Sevilla FC","Georgia",78,76,76,70,76,74,76],["Alfon","LW, LM, RW","Sevilla FC","España",78,83,78,72,70,44,60],["Lucas Stassin","ST","Sevilla FC","Bélgica",78,78,74,77,66,36,76],["José Copete","CB","Valencia CF","España",78,68,56,38,62,76,80],["Justin de Haas","CB, LB","Valencia CF","Países Bajos",78,71,58,40,65,76,80],["Dimitri Foulquier","RB, RM","Valencia CF","Guadalupe",78,81,70,50,67,74,77],["Pepelu","CM, CDM","Valencia CF","España",78,68,74,68,80,76,74],["Marcos Alonso","CB, LB","Celta de Vigo","España",78,64,70,68,76,77,76],["Pablo Durán","ST, RW, LW","Celta de Vigo","España",78,80,74,74,66,40,72],["Abel Bretones","LB, LM","CA Osasuna","España",78,80,71,52,70,74,75],["Ante Budimir","ST","CA Osasuna","Croacia",78,68,71,85,66,38,84],["Pacha Espino","LB, LM","Rayo Vallecano","Uruguay",78,78,70,52,68,75,78],["Jorge de Frutos","RM, RW","Rayo Vallecano","España",78,85,78,72,72,50,68],["Sergio Camello","ST, CF","Rayo Vallecano","España",78,79,75,75,68,42,72],["Raúl de Tomás","ST","Rayo Vallecano","España",78,72,76,79,68,36,74],["Omar El Hilali","RB, CB","RCD Espanyol","Marruecos",78,79,68,46,68,76,75],["Luis Milla","CM, CDM","Getafe CF","España",78,68,76,70,80,74,70],["Mauro Arambarri","CM, CDM","Getafe CF","Uruguay",78,70,73,70,74,78,81],["Bambo Diaby","CB","Elche CF","Senegal",78,76,56,38,60,73,82],["Carlos Álvarez","CAM, RW, LW","Levante UD","España",78,80,81,72,76,44,58],["Roger Brugué","RW, LW, ST","Levante UD","España",78,82,76,72,70,46,68],["Iñigo Vicente","LW, CAM, LM","Racing de Santander","España",78,76,80,72,79,44,62],["Andrés Martín","RW, RM, ST","Racing de Santander","España",78,80,77,74,72,46,68],["Xavi Espart","RB, CB","FC Barcelona","España",77,81,67,48,70,75,71],["Rodrigo Mendoza","CM, CAM","Atlético Madrid","España",77,74,77,68,81,64,73],["Alexis Ciria","LW, RW, ST","Real Madrid","España",77,80,76,72,68,34,64],["Andoni Gorosabel","RB, RM","Athletic Club","España",77,77,72,52,72,75,72],["Adama Boiro","LB, LM","Athletic Club","Senegal",77,82,70,50,66,71,74],["Beñat Prados","CDM, CM, RB","Athletic Club","España",77,74,73,62,76,77,78],["Iñigo Ruiz de Galarreta","CM, CDM","Athletic Club","España",77,66,77,64,80,74,70],["Mikel Jauregizar","CM, CDM","Athletic Club","España",77,74,75,65,76,74,75],["Aihen Muñoz","LB, LM","Real Sociedad","España",77,78,72,50,71,74,72],["Jon Pacheco","CB","Real Sociedad","España",77,72,62,42,68,76,75],["Sergio Gómez","LB, LM, CM","Real Sociedad","España",77,79,80,70,81,70,66],["Carlos Soler","CM, CAM, RM","Real Sociedad","España",77,73,79,75,81,66,68],["Luka Sučić","CM, CAM","Real Sociedad","Croacia",77,74,81,75,80,62,72],["Héctor Bellerín","RB, RM","Real Betis","España",77,82,75,56,73,72,66],["Marc Bartra","CB","Real Betis","España",77,66,66,46,72,78,74],["Marc Roca","CDM, CM","Real Betis","España",77,66,73,64,79,77,75],["Alexander Freeman","RB, RM","Villarreal CF","Estados Unidos",77,81,70,50,66,73,76],["Fábio Cardoso","CB","Sevilla FC","Portugal",77,66,58,42,64,76,78],["Marcão","CB","Sevilla FC","Brasil",77,66,58,42,63,76,80],["Robbie Ure","ST","Sevilla FC","Escocia",77,78,72,76,64,34,75],["Peque","CAM, CF, LW","Sevilla FC","España",77,77,80,74,75,42,60],["Filip Ugrinic","CM, CAM","Valencia CF","Suiza",77,72,75,72,77,70,78],["Dani Raba","CAM, RW, ST","Valencia CF","España",77,75,78,74,76,44,64],["David Otorbi","RW, RM","Valencia CF","España",77,85,77,68,66,38,66],["Javi Rodríguez","CB, RB","Celta de Vigo","España",77,74,62,42,66,75,74],["Fran Beltrán","CM, CDM","Celta de Vigo","España",77,73,76,66,78,74,68],["Hugo Álvarez","LM, RM, LB","Celta de Vigo","España",77,80,78,68,74,62,64],["Tadeo Allende","RW, RM, ST","Celta de Vigo","Argentina",77,80,74,72,68,40,70],["Jorge Herrando","CB","CA Osasuna","España",77,68,56,38,62,76,79],["Juan Cruz","LB, CB","CA Osasuna","España",77,74,68,48,69,76,76],["Rubén García","RM, RW, CAM","CA Osasuna","España",77,74,77,74,78,54,66],["José Arnáiz","LW, ST, RM","CA Osasuna","España",77,79,76,73,70,42,64],["Pep Chavarría","LB, LM","Rayo Vallecano","España",77,80,72,50,70,74,72],["Iván Balliu","RB, RM","Rayo Vallecano","Albania",77,78,70,48,69,75,74],["Adrián Embarba","LW, RW, LM","Rayo Vallecano","España",77,78,77,72,74,48,62],["Leandro Cabrera","CB","RCD Espanyol","Uruguay",77,62,54,42,62,77,81],["Jofre Carreras","RW, RM","RCD Espanyol","España",77,84,76,68,70,46,62],["Walid Cheddira","ST","RCD Espanyol","Marruecos",77,80,72,74,64,36,76],["Domingos Duarte","CB","Getafe CF","Portugal",77,64,54,40,62,77,80],["Diego Rico","LB, LM","Getafe CF","España",77,74,70,56,73,76,76],["Juanmi","ST, LW, CF","Getafe CF","España",77,76,74,76,68,42,64],["Peter Federico","RW, LW, RM","Getafe CF","Rep. Dominicana",77,85,78,68,68,42,62],["Nahuel Tenaglia","RB, CB","Deportivo Alavés","Argentina",77,74,66,48,66,77,79],["Manu Sánchez","LB, LM","Deportivo Alavés","España",77,79,73,50,72,74,68],["Moussa Diarra","CB, LB","Deportivo Alavés","Malí",77,74,60,38,62,75,78],["Tomás Conechny","LW, LM, RW","Deportivo Alavés","Argentina",77,80,76,72,70,44,66],["Carlos Martín","LW, ST, RW","Deportivo Alavés","España",77,79,75,74,68,42,66],["Toni Martínez","ST","Deportivo Alavés","España",77,76,71,76,64,38,78],["Lucas Pérez","ST, CF, CAM","Deportivo de A Coruña","España",77,70,76,77,78,38,66],["David Mella","RW, RM, LW","Deportivo de A Coruña","España",77,86,78,68,68,42,62],["David Affengruber","CB","Elche CF","Austria",77,70,56,38,64,75,78],["Nicolás Fernández Mercau","CAM, CM, LW","Elche CF","Argentina",77,76,78,72,75,56,66],["Iván Romero","ST, CF","Levante UD","España",77,78,74,74,68,40,70],["Fabrício","ST, RW","Levante UD","Brasil",77,78,73,73,66,36,74],["Antoñito Cordero","LW, RW, LM","Málaga CF","España",77,82,77,70,70,38,62],["Juan Carlos Arana","ST, CF","Racing de Santander","España",77,76,73,76,66,36,74],["Marc Bernal","CDM, CM","FC Barcelona","España",76,71,73,58,75,76,77],["Arnau Ortiz","LM, RM, LW","Atlético Madrid","España",76,81,76,68,71,56,64],["Thiago Pitarch","CM, CDM","Real Madrid","España",76,76,74,69,78,66,70],["Maroan Sannadi","ST","Athletic Club","Marruecos",76,74,71,75,64,38,82],["Nico Serrano","LW, RW","Athletic Club","España",76,79,75,71,70,40,64],["Jon Martín","CB","Real Sociedad","España",76,70,60,40,66,74,76],["Álvaro Odriozola","RB, RM","Real Sociedad","España",76,82,74,52,71,71,66],["Héctor Fort","RB, LB","Real Sociedad","España",76,78,72,54,71,72,70],["Beñat Turrientes","CM, CDM","Real Sociedad","España",76,71,76,68,78,71,70],["Álvaro Fidalgo","CM, CAM","Real Betis","México",76,74,81,72,82,62,64],["Aitor Ruibal","RM, RB, RW","Real Betis","España",76,79,74,68,72,71,74],["Pau Navarro","CB, RB","Villarreal CF","España",76,74,62,42,65,74,72],["Andrés Castrín","CB","Sevilla FC","España",76,68,58,38,62,74,78],["Lucien Agoumé","CDM, CM","Sevilla FC","Francia",76,71,72,60,74,76,78],["Jon Guridi","CM, CAM","Sevilla FC","España",76,72,74,68,76,70,74],["Jesús Vázquez","LB, LM","Valencia CF","España",76,80,72,50,69,72,70],["Guido Rodríguez","CDM, CM","Valencia CF","Argentina",76,60,68,62,75,81,80],["Aliou Dieng","CDM, CM","Valencia CF","Malí",76,74,70,60,72,77,82],["Sergio Carreira","RB, RM","Celta de Vigo","España",76,80,72,50,70,72,68],["Carlos Domínguez","CB","Celta de Vigo","España",76,70,58,38,64,75,76],["Mihailo Ristić","LB, LM","Celta de Vigo","Serbia",76,76,72,62,73,72,70],["Williot Swedberg","CAM, LW, CM","Celta de Vigo","Suecia",76,79,77,73,73,46,64],["Alfonso González","LW, RW","Celta de Vigo","España",76,81,76,70,68,42,60],["Raúl García de Haro","ST","CA Osasuna","España",76,72,70,76,64,34,78],["Aridane Hernández","CB","Rayo Vallecano","España",76,60,52,38,58,76,80],["Pedro Díaz","CM, CDM","Rayo Vallecano","España",76,68,73,70,77,68,74],["Randy Nteka","ST, CAM, CM","Rayo Vallecano","Angola",76,74,72,72,68,48,80],["Fernando Calero","CB","RCD Espanyol","España",76,66,58,38,66,76,75],["Brian Oliván","LB, LM","RCD Espanyol","España",76,74,70,50,72,74,72],["Alex Král","CDM, CM","RCD Espanyol","Rep. Checa",76,72,71,62,73,75,80],["Juan Berrocal","CB","Getafe CF","España",76,66,56,38,62,75,78],["Christantus Uche","CAM, CM, ST","Getafe CF","Nigeria",76,78,74,70,70,62,83],["Álex Sola","RM, RW, RB","Getafe CF","España",76,83,75,66,71,58,68],["Aleksandar Sedlar","CB, CDM","Deportivo Alavés","Serbia",76,64,58,42,65,76,77],["Antonio Blanco","CDM, CM","Deportivo Alavés","España",76,68,72,60,76,76,74],["Ander Guevara","CDM, CM","Deportivo Alavés","España",76,66,72,60,77,75,74],["Pablo Vázquez","CB","Deportivo de A Coruña","España",76,64,54,40,62,74,78],["Agustín Álvarez","ST, CF","Elche CF","Uruguay",76,74,72,75,66,36,74],["Unai Elgezabal","CB","Levante UD","España",76,64,56,38,63,74,78],["Adrián de la Fuente","CB","Levante UD","España",76,68,58,40,64,74,76],["Nelson Monte","CB","Málaga CF","Portugal",76,66,56,38,62,74,78],["Javi Castro","CB","Racing de Santander","España",76,66,56,38,62,74,77],["Jon Karrikaburu","ST","Racing de Santander","España",76,76,72,75,64,34,72],["Jesse Bisiwu","LW, RW","FC Barcelona","Bélgica",75,82,75,67,66,32,60],["Hamza Abdelkarim","ST, CF","FC Barcelona","Egipto",75,78,72,71,63,30,68],["Dani Martínez","CB, LB","Atlético Madrid","España",75,74,62,42,64,72,74],["Obed Vargas","CM, CDM","Atlético Madrid","México",75,75,74,64,74,70,72],["Hugo Rincón","RB","Athletic Club","España",75,79,68,46,66,70,72],["Jon Gorrotxategi","CDM, CM","Real Sociedad","España",75,68,72,60,76,74,72],["Facundo Bernal","CDM, CM","Real Betis","Uruguay",75,70,71,58,73,76,78],["Iker Losada","CAM, RW, ST","Real Betis","España",75,74,76,72,74,48,64],["Miguel Sierra","RW, LW","Sevilla FC","España",75,80,74,70,66,36,62],["Aimar Blázquez","ST","Valencia CF","España",75,74,70,73,62,34,76],["Javier Manquillo","RB, CB","Celta de Vigo","España",75,74,68,48,68,74,72],["Borja Iglesias","ST","Celta de Vigo","España",75,66,70,78,66,36,80],["Unai García","CB","CA Osasuna","España",75,62,54,38,60,75,77],["Pablo Ibáñez","CM, CDM","CA Osasuna","España",75,72,70,62,73,72,76],["Kike Barja","RM, LM, RW","CA Osasuna","España",75,78,75,68,72,52,64],["Pathé Ciss","CDM, CM, CB","Rayo Vallecano","Senegal",75,72,68,60,70,78,82],["Óscar Valentín","CDM, CM","Rayo Vallecano","España",75,70,68,56,73,77,78],["Unai López","CM, CAM","Rayo Vallecano","España",75,70,76,68,79,68,66],["Álvaro Tejero","RB, RM","RCD Espanyol","España",75,76,70,52,72,72,70],["Edu Expósito","CM, CAM","RCD Espanyol","España",75,72,76,70,77,64,68],["Alejo Véliz","ST","RCD Espanyol","Argentina",75,74,70,74,62,36,78],["Pere Milla","LW, ST, CAM","RCD Espanyol","España",75,72,74,72,70,48,68],["Allan Nyom","RB, RM","Getafe CF","Camerún",75,72,62,44,62,74,80],["Ramón Terrats","CM, CDM","Getafe CF","España",75,70,72,64,75,72,72],["Joan Jordán","CM, CDM","Deportivo Alavés","España",75,64,72,66,77,72,72],["Pablo Martínez","CB","Deportivo de A Coruña","Francia",75,66,56,40,62,73,76],["Mario Soriano","CAM, CM, LW","Deportivo de A Coruña","España",75,74,77,68,75,52,60],["Pedro Bigas","CB","Elche CF","España",75,64,58,42,66,74,76],["Álvaro Núñez","RB, RM","Elche CF","España",75,78,70,50,68,71,70],["José Salinas","LB, LM","Elche CF","España",75,78,68,50,68,71,70],["Yago Santiago","LW, RW","Elche CF","España",75,80,75,68,68,40,62],["Jorge Cabello","CB, LB","Levante UD","España",75,70,58,38,64,72,74],["Pablo Martínez","CM, CAM","Levante UD","España",75,72,75,70,76,64,70],["Álex Pastor","CB","Málaga CF","España",75,66,56,38,62,73,76],["Einar Galilea","CB, LB","Málaga CF","España",75,64,58,38,64,73,76],["David Larrubia","RW, CAM, RM","Málaga CF","España",75,78,77,68,72,42,60],["Kevin Medina","LW, LM","Málaga CF","España",75,80,76,68,68,40,62],["Manu Hernando","CB","Racing de Santander","España",75,68,56,38,62,73,76],["Clément Michelin","RB, RM","Racing de Santander","Francia",75,78,70,52,70,71,70],["Pablo Rodríguez Delgado","CAM, ST, CF","Racing de Santander","España",75,78,76,72,72,40,66],["Ángel Ortiz","RB, RM","Real Betis","España",74,78,71,50,68,70,68],["Alassane Diatta","CM, CDM","Villarreal CF","Senegal",74,75,70,56,70,72,78],["Nathan Saliba","CM, CDM","Villarreal CF","Canadá",74,76,74,62,72,70,72],["Albert García","ST, RW","Villarreal CF","España",74,75,70,72,62,34,68],["Julio Díaz","LB, LM","Sevilla FC","España",74,80,70,48,66,68,66],["Iker Muñoz","CDM, CM, CB","Sevilla FC","España",74,70,68,58,72,74,74],["Damián Rodríguez","CDM, CM","Celta de Vigo","España",74,70,72,56,75,72,70],["Lucas Torró","CDM, CM","CA Osasuna","España",74,62,64,58,72,79,83],["Moi Gómez","CM, LM, CAM","CA Osasuna","España",74,70,76,68,79,62,66],["Sergi Gómez","CB","RCD Espanyol","España",74,60,56,38,65,74,74],["Pol Lozano","CM, CDM","RCD Espanyol","España",74,68,71,60,74,72,72],["Álvaro Rodríguez","ST","Getafe CF","Uruguay",74,74,68,72,60,34,80],["Hugo Novoa","RB, RM, RW","Deportivo Alavés","España",74,83,74,62,68,66,66],["Carles Aleñá","CM, CAM","Deportivo Alavés","España",74,72,76,68,76,64,68],["Asier Villalibre","ST","Deportivo Alavés","España",74,68,68,75,62,36,80],["Dani Barcia","CB","Deportivo de A Coruña","España",74,68,58,38,65,72,74],["Ximo Navarro","RB, CB","Deportivo de A Coruña","España",74,74,66,48,66,73,72],["Sergio Escudero","LB, LM","Deportivo de A Coruña","España",74,70,68,56,72,72,70],["Rafael Obrador","LB, LM","Deportivo de A Coruña","España",74,78,70,48,68,70,68],["Diego Villares","CM, CDM","Deportivo de A Coruña","España",74,72,72,62,74,70,72],["Mohamed Bouldini","ST","Deportivo de A Coruña","Marruecos",74,74,68,72,62,34,78],["Josan","RM, RW","Elche CF","España",74,78,73,66,72,50,62],["Mourad El Ghezouani","ST","Elche CF","Marruecos",74,74,68,72,62,34,78],["Diego Pampín","LB, LM","Levante UD","España",74,76,70,48,68,70,68],["Xavi Grande","RB, RM","Levante UD","España",74,78,68,46,66,69,68],["Carlos Puga","RB, RM","Málaga CF","España",74,78,68,48,66,70,68],["Dani Lorenzo","CAM, CM","Málaga CF","España",74,72,75,66,74,54,62],["Dioni Villalba","ST, CF","Málaga CF","España",74,68,70,74,66,36,72],["Pablo Rodríguez","CB","Racing de Santander","España",74,68,56,38,62,72,74],["Saúl García","LB, LM","Racing de Santander","España",74,74,68,48,68,71,70],["Mario García","LB, LM","Racing de Santander","España",74,78,70,48,68,70,68],["Unai Vencedor","CDM, CM","Racing de Santander","España",74,66,72,60,75,72,70],["Brian Fariñas","CM, CDM","FC Barcelona","España",73,70,72,60,73,71,66],["Peio Canales","CAM, CM","Athletic Club","España",73,72,74,64,72,54,62],["Nizar El Jmili","CAM, RW","Villarreal CF","España",73,76,74,66,70,42,60],["Manu Bueno","CM, CDM","Sevilla FC","España",73,71,72,60,74,70,68],["Hugo Sotelo","CM, CDM","Celta de Vigo","España",73,68,74,58,76,68,66],["Urko González","CDM, CM","RCD Espanyol","España",73,68,68,56,72,74,76],["Álvaro Aguado","CM, CAM","RCD Espanyol","España",73,70,75,66,76,62,66],["Kike García","ST","Deportivo Alavés","España",73,62,66,77,64,42,82],["Jose Ángel Jurado","CDM, CM","Deportivo de A Coruña","España",73,66,68,58,72,72,74],["Iván Barbero","ST","Deportivo de A Coruña","España",73,72,66,73,62,34,76],["Aleix Febas","CM, CAM","Elche CF","España",73,74,77,64,76,62,64],["Marc Aguado","CDM, CM","Elche CF","España",73,68,70,58,74,72,70],["Nicolás Castro","CM, CAM","Elche CF","Argentina",73,72,76,70,76,60,66],["Sory Kaba","ST","Elche CF","Guinea",73,72,66,73,60,34,80],["Oriol Rey","CDM, CM","Levante UD","España",73,66,68,58,74,74,72],["Sergio Lozano","CM, CAM","Levante UD","España",73,70,74,66,75,62,66],["Víctor García","LB, LM","Málaga CF","España",73,76,68,48,67,70,68],["Luismi Sánchez","CDM, CM","Málaga CF","España",73,64,66,56,72,74,76],["Manu Molina","CM, CDM","Málaga CF","España",73,68,72,62,74,68,66],["Roko Baturina","ST","Málaga CF","Croacia",73,70,66,73,60,34,78],["Aritz Aldasoro","CDM, CM","Racing de Santander","España",73,68,68,58,72,73,74],["Íñigo Sainz-Maza","CDM, CM","Racing de Santander","España",73,68,70,60,73,72,72],["Unai Eguiluz","CB","Athletic Club","España",72,68,56,38,60,70,72],["Pablo Marín","CM, CAM","Real Sociedad","España",72,73,76,64,74,62,64],["Joselillo Gaitán","CAM, LW","Villarreal CF","España",72,76,73,66,68,40,60],["Yellu Santiago","CDM, CM","Getafe CF","España",72,70,68,56,70,72,74],["Aarón Ochoa","CAM, CM","Málaga CF","Irlanda",72,72,74,64,72,52,60],["Alejandro Rego","CM, CDM","Athletic Club","España",71,68,68,56,70,68,72],["Carlos Macià","CM, CDM","Villarreal CF","España",71,68,68,54,70,68,72],["Nico Guillén","CM, CDM","Sevilla FC","España",71,70,68,58,70,68,72]],"gk":[["Thibaut Courtois","Real Madrid","Bélgica",92,82,89,90,92,84],["Jan Oblak","Atlético Madrid","Eslovenia",90,78,87,90,90,82],["Joan Garcia","FC Barcelona","España",88,82,86,82,89,81],["Unai Simón","Athletic Club","España",88,78,86,84,88,82],["Álex Remiro","Real Sociedad","España",85,75,84,82,85,78],["Álvaro Valles","Real Betis","España",85,80,82,80,84,78],["Odysseas Vlachodimos","Sevilla FC","Grecia",84,74,82,81,84,77],["Sergio Herrera","CA Osasuna","España",84,72,81,80,84,80],["David Soria","Getafe CF","España",84,72,82,81,83,80],["Andriy Lunin","Real Madrid","Ucrania",83,75,81,80,84,73],["Luiz Júnior","Villarreal CF","Brasil",83,74,80,79,82,79],["Péter Gulácsi","Villarreal CF","Hungría",83,75,81,84,80,75],["Stole Dimitrievski","Valencia CF","Macedonia",83,74,80,81,82,78],["Augusto Batalla","Rayo Vallecano","Argentina",83,74,80,79,82,78],["Diego Conde","Real Betis","España",82,74,79,78,81,76],["Vicente Guaita","Celta de Vigo","España",82,74,79,80,81,76],["Wojciech Szczęsny","FC Barcelona","Polonia",81,76,77,82,79,68],["Dominik Livaković","FC Barcelona","Croacia",81,75,79,79,80,72],["Juan Musso","Atlético Madrid","Argentina",81,74,80,79,78,78],["Antonio Sivera","Deportivo Alavés","España",81,73,79,78,81,76],["Aitor Fernández","CA Osasuna","España",80,72,78,77,79,75],["Fernando Pacheco","RCD Espanyol","España",80,72,78,77,80,74],["Dani Cárdenas","Rayo Vallecano","España",79,71,76,75,78,73],["Helton Leite","Deportivo de A Coruña","Brasil",79,72,76,75,78,76],["Matías Dituro","Elche CF","Argentina",79,72,76,76,78,75],["Andrés Fernández","Levante UD","España",79,70,77,76,79,74],["Alfonso Herrero","Málaga CF","España",79,70,76,75,78,74],["Jokin Ezkieta","Racing de Santander","España",79,72,76,75,78,76],["Álex Padilla","Athletic Club","México",78,72,75,73,77,74],["Iván Villar","Celta de Vigo","España",78,70,75,74,77,74],["Jiří Letáček","Getafe CF","Rep. Checa",78,70,75,74,76,76],["Unai Marrero","Real Sociedad","España",77,71,74,72,76,74],["Fran González","Sevilla FC","España",77,70,74,72,76,76],["Jesús Owono","Deportivo Alavés","Guinea Ecuatorial",77,70,74,72,76,72],["Germán Parreño","Deportivo de A Coruña","España",76,68,73,72,75,73],["Kayne van Oevelen","Valencia CF","Países Bajos",75,70,72,70,73,74],["Miguel San Román","Elche CF","España",75,68,72,71,74,72],["Alfonso Pastor","Levante UD","España",75,68,72,70,74,72],["Miquel Parera","Racing de Santander","España",75,68,72,71,74,72],["Sergio Mestre","Real Madrid","España",74,68,71,69,72,72],["Cristian Rivero","Valencia CF","España",74,68,72,70,73,72],["Alejandro Esquivel","Atlético Madrid","España",73,66,70,68,72,70],["Aitor Fraga","Real Sociedad","España",73,68,70,69,72,72],["Rubén Gómez","Villarreal CF","España",73,68,70,69,71,70],["Ángel Fortuño","RCD Espanyol","España",73,68,70,69,72,71],["Carlos López","Málaga CF","España",73,66,70,69,72,70],["Manu González","Real Betis","España",72,66,69,68,71,70],["Rafa Romero","Sevilla FC","España",72,66,69,68,70,70],["César Fernández","Celta de Vigo","España",72,66,69,68,71,70]]};
+
+    // Normalizar objetos
+    const OUTFIELD_PLAYERS = RAW_DB.field.map(r => ({
+      name: r[0],
+      positions: r[1].split(",").map(s => s.trim().toUpperCase()),
+      posDisplay: r[1].split(",")[0].trim().toUpperCase(),
+      club: r[2],
+      country: r[3],
+      rating: r[4],
+      vel: r[5],
+      reg: r[6],
+      tir: r[7],
+      pas: r[8],
+      def: r[9],
+      fis: r[10],
+      isGK: false
+    }));
+
+    const GOALKEEPERS = RAW_DB.gk.map(r => ({
+      name: r[0],
+      positions: ["POR"],
+      posDisplay: "POR",
+      club: r[1],
+      country: r[2],
+      rating: r[3],
+      saq: r[4],
+      est: r[5],
+      posGk: r[6],
+      ref: r[7],
+      fis: r[8],
+      isGK: true
+    }));
+
+    const LALIGA_TEAMS = [...new Set([...OUTFIELD_PLAYERS.map(p => p.club), ...GOALKEEPERS.map(p => p.club)])];
+
+    // =========================================================================
+    // 12 FORMACIONES CLÁSICAS Y MODERNAS CON POSICIONES REALES DEL EXCEL
+    // =========================================================================
+    const FORMATIONS = {
+      "4-3-3 (Plano)": {
+        title: "4-3-3",
+        subtitle: "Plano",
+        slots: [
+          { id: 0, label: "LW", pos: "LW", x: 18, y: 18 },
+          { id: 1, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 2, label: "RW", pos: "RW", x: 82, y: 18 },
+          { id: 3, label: "CM", pos: "CM", x: 22, y: 44 },
+          { id: 4, label: "CM", pos: "CM", x: 50, y: 46 },
+          { id: 5, label: "CM", pos: "CM", x: 78, y: 44 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-3-3 (Contención)": {
+        title: "4-3-3",
+        subtitle: "Contención",
+        slots: [
+          { id: 0, label: "LW", pos: "LW", x: 18, y: 18 },
+          { id: 1, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 2, label: "RW", pos: "RW", x: 82, y: 18 },
+          { id: 3, label: "CM", pos: "CM", x: 26, y: 41 },
+          { id: 4, label: "CM", pos: "CM", x: 74, y: 41 },
+          { id: 5, label: "CDM", pos: "CDM", x: 50, y: 53 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-3-3 (Ofensivo)": {
+        title: "4-3-3",
+        subtitle: "Ofensivo",
+        slots: [
+          { id: 0, label: "LW", pos: "LW", x: 18, y: 18 },
+          { id: 1, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 2, label: "RW", pos: "RW", x: 82, y: 18 },
+          { id: 3, label: "CAM", pos: "CAM", x: 50, y: 36 },
+          { id: 4, label: "CM", pos: "CM", x: 28, y: 50 },
+          { id: 5, label: "CM", pos: "CM", x: 72, y: 50 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-2-3-1": {
+        title: "4-2-3-1",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 1, label: "LM", pos: "LM", x: 18, y: 33 },
+          { id: 2, label: "CAM", pos: "CAM", x: 50, y: 33 },
+          { id: 3, label: "RM", pos: "RM", x: 82, y: 33 },
+          { id: 4, label: "CDM", pos: "CDM", x: 34, y: 52 },
+          { id: 5, label: "CDM", pos: "CDM", x: 66, y: 52 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-4-2": {
+        title: "4-4-2",
+        subtitle: "Clásico",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 16 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 16 },
+          { id: 2, label: "LM", pos: "LM", x: 14, y: 42 },
+          { id: 3, label: "CM", pos: "CM", x: 38, y: 46 },
+          { id: 4, label: "CM", pos: "CM", x: 62, y: 46 },
+          { id: 5, label: "RM", pos: "RM", x: 86, y: 42 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-4-2 (Rombo)": {
+        title: "4-4-2",
+        subtitle: "Rombo",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 15 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 15 },
+          { id: 2, label: "CAM", pos: "CAM", x: 50, y: 31 },
+          { id: 3, label: "CM", pos: "CM", x: 25, y: 44 },
+          { id: 4, label: "CM", pos: "CM", x: 75, y: 44 },
+          { id: 5, label: "CDM", pos: "CDM", x: 50, y: 55 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "4-1-2-1-2": {
+        title: "4-1-2-1-2",
+        subtitle: "Abierto",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 15 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 15 },
+          { id: 2, label: "CAM", pos: "CAM", x: 50, y: 32 },
+          { id: 3, label: "LM", pos: "LM", x: 15, y: 44 },
+          { id: 4, label: "RM", pos: "RM", x: 85, y: 44 },
+          { id: 5, label: "CDM", pos: "CDM", x: 50, y: 55 },
+          { id: 6, label: "LB", pos: "LB", x: 14, y: 69 },
+          { id: 7, label: "CB", pos: "CB", x: 37, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 63, y: 72 },
+          { id: 9, label: "RB", pos: "RB", x: 86, y: 69 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "3-5-2": {
+        title: "3-5-2",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 15 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 15 },
+          { id: 2, label: "CAM", pos: "CAM", x: 50, y: 33 },
+          { id: 3, label: "LM", pos: "LM", x: 13, y: 44 },
+          { id: 4, label: "RM", pos: "RM", x: 87, y: 44 },
+          { id: 5, label: "CDM", pos: "CDM", x: 34, y: 53 },
+          { id: 6, label: "CDM", pos: "CDM", x: 66, y: 53 },
+          { id: 7, label: "CB", pos: "CB", x: 24, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 50, y: 74 },
+          { id: 9, label: "CB", pos: "CB", x: 76, y: 72 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "3-4-3": {
+        title: "3-4-3",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "LW", pos: "LW", x: 18, y: 18 },
+          { id: 1, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 2, label: "RW", pos: "RW", x: 82, y: 18 },
+          { id: 3, label: "LM", pos: "LM", x: 14, y: 45 },
+          { id: 4, label: "CM", pos: "CM", x: 37, y: 48 },
+          { id: 5, label: "CM", pos: "CM", x: 63, y: 48 },
+          { id: 6, label: "RM", pos: "RM", x: 86, y: 45 },
+          { id: 7, label: "CB", pos: "CB", x: 24, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 50, y: 74 },
+          { id: 9, label: "CB", pos: "CB", x: 76, y: 72 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "3-4-2-1": {
+        title: "3-4-2-1",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 50, y: 14 },
+          { id: 1, label: "CAM", pos: "CAM", x: 30, y: 31 },
+          { id: 2, label: "CAM", pos: "CAM", x: 70, y: 31 },
+          { id: 3, label: "LM", pos: "LM", x: 14, y: 48 },
+          { id: 4, label: "CM", pos: "CM", x: 37, y: 50 },
+          { id: 5, label: "CM", pos: "CM", x: 63, y: 50 },
+          { id: 6, label: "RM", pos: "RM", x: 86, y: 48 },
+          { id: 7, label: "CB", pos: "CB", x: 24, y: 72 },
+          { id: 8, label: "CB", pos: "CB", x: 50, y: 74 },
+          { id: 9, label: "CB", pos: "CB", x: 76, y: 72 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "5-3-2": {
+        title: "5-3-2",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 16 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 16 },
+          { id: 2, label: "CM", pos: "CM", x: 24, y: 45 },
+          { id: 3, label: "CM", pos: "CM", x: 50, y: 47 },
+          { id: 4, label: "CM", pos: "CM", x: 76, y: 45 },
+          { id: 5, label: "LB", pos: "LB", x: 12, y: 65 },
+          { id: 6, label: "CB", pos: "CB", x: 31, y: 73 },
+          { id: 7, label: "CB", pos: "CB", x: 50, y: 75 },
+          { id: 8, label: "CB", pos: "CB", x: 69, y: 73 },
+          { id: 9, label: "RB", pos: "RB", x: 88, y: 65 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      },
+      "5-2-1-2": {
+        title: "5-2-1-2",
+        subtitle: "",
+        slots: [
+          { id: 0, label: "ST", pos: "ST", x: 34, y: 16 },
+          { id: 1, label: "ST", pos: "ST", x: 66, y: 16 },
+          { id: 2, label: "CAM", pos: "CAM", x: 50, y: 34 },
+          { id: 3, label: "CM", pos: "CM", x: 34, y: 51 },
+          { id: 4, label: "CM", pos: "CM", x: 66, y: 51 },
+          { id: 5, label: "LB", pos: "LB", x: 12, y: 65 },
+          { id: 6, label: "CB", pos: "CB", x: 31, y: 73 },
+          { id: 7, label: "CB", pos: "CB", x: 50, y: 75 },
+          { id: 8, label: "CB", pos: "CB", x: 69, y: 73 },
+          { id: 9, label: "RB", pos: "RB", x: 88, y: 65 },
+          { id: 10, label: "POR", pos: "POR", x: 50, y: 90 }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    const STORAGE_KEY = "football_draft_v13_club_state";
+
+    const PACK_CATALOG = [
+      {
+        id: "bronce",
+        name: "Sobre Bronce",
+        cost: 400,
+        desc: "5 jugadores aleatorios de LaLiga",
+        minGuaranteed: 0,
+        badge: "bg-amber-700/30 text-amber-300 border-amber-600/50",
+        cardBg: "from-[#2c1f12] to-[#131c26] border-amber-600/40"
+      },
+      {
+        id: "oro",
+        name: "Sobre Oro",
+        cost: 900,
+        desc: "5 jugadores (1+ con media ≥ 78)",
+        minGuaranteed: 78,
+        badge: "bg-amber-500/20 text-amber-300 border-amber-400/50",
+        cardBg: "from-[#2e2409] to-[#131c26] border-amber-400/50"
+      },
+      {
+        id: "elite",
+        name: "Sobre Élite",
+        cost: 1800,
+        desc: "5 jugadores (1+ con media ≥ 83)",
+        minGuaranteed: 83,
+        badge: "bg-emerald-500/20 text-emerald-300 border-emerald-400/50",
+        cardBg: "from-[#0d2d22] to-[#131c26] border-emerald-400/50"
+      }
+    ];
+
+    function loadClubData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            coins: typeof parsed.coins === "number" ? parsed.coins : 1000,
+            savedPacks: Array.isArray(parsed.savedPacks) ? parsed.savedPacks : [],
+            collection: parsed.collection && typeof parsed.collection === "object" ? parsed.collection : {},
+            mySquad: parsed.mySquad && typeof parsed.mySquad === "object"
+              ? {
+                  formation: parsed.mySquad.formation && FORMATIONS[parsed.mySquad.formation] ? parsed.mySquad.formation : "4-3-3 (Plano)",
+                  slots: parsed.mySquad.slots && typeof parsed.mySquad.slots === "object" ? parsed.mySquad.slots : {}
+                }
+              : { formation: "4-3-3 (Plano)", slots: {} }
+          };
+        }
+      } catch (e) {}
+      return {
+        coins: 1000,
+        savedPacks: [{ id: "bienvenida", name: "Sobre de Bienvenida", minGuaranteed: 78 }],
+        collection: {},
+        mySquad: { formation: "4-3-3 (Plano)", slots: {} }
+      };
+    }
+
+    function saveClubData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          coins: state.coins,
+          savedPacks: state.savedPacks,
+          collection: state.collection,
+          mySquad: state.mySquad
+        }));
+      } catch (e) {}
+    }
+
+    const ALL_PLAYERS_LIST = [...OUTFIELD_PLAYERS, ...GOALKEEPERS];
+    const PLAYERS_BY_NAME = {};
+    ALL_PLAYERS_LIST.forEach(p => { PLAYERS_BY_NAME[p.name] = p; });
+
+    function getSellValue(rating) {
+      if (rating >= 90) return 600;
+      if (rating >= 86) return 380;
+      if (rating >= 83) return 220;
+      if (rating >= 80) return 130;
+      if (rating >= 77) return 80;
+      return 50;
+    }
+
+    function getBroadPosition(player) {
+      if (player.isGK) return "POR";
+      const main = player.positions[0];
+      if (["CB", "LB", "RB"].includes(main)) return "DEF";
+      if (["CDM", "CM", "CAM", "LM", "RM"].includes(main)) return "MED";
+      return "DEL";
+    }
+
+    const initialClub = loadClubData();
+
+    let state = {
+      screen: "home", // home | formation | draft | tournament | packs | collection
+      teamName: "Mi Draft",
+      formation: "4-3-3 (Plano)",
+      squad: {}, // { slotId (0..10): player }
+      bench: [null, null, null, null, null], // [POR, SUP1, SUP2, SUP3, SUP4]
+      benchOpen: false,
+      activeSlot: null,
+      activeBenchIndex: null,
+      lastPlacedSlot: null,
+      tournament: null,
+      // Recompensas y colección
+      coins: initialClub.coins,
+      savedPacks: initialClub.savedPacks,
+      collection: initialClub.collection, // { [playerName]: count }
+      mySquad: initialClub.mySquad, // { formation, slots: { [slotId]: playerName } }
+      openedPackCards: null, // [{ player, isDuplicate, sold }]
+      packsTab: "saved", // 'saved' | 'shop'
+      collectionSearch: "",
+      collectionFilter: "Todos"
+    };
+
+    // Estado de Drag & Drop táctil
+    let dragState = {
+      active: false,
+      sourceType: null, // 'field' | 'bench'
+      sourceId: null,
+      player: null,
+      timer: null,
+      startX: 0,
+      startY: 0,
+      hoveredFieldSlot: null,
+      hoveredBenchIndex: null
+    };
+
+    // =========================================================================
+    // UTILIDADES Y FILTRADO ESTRICTO POR POSICIÓN REAL
+    // =========================================================================
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getPoolForPosition(targetPos) {
+      if (targetPos === "POR") return GOALKEEPERS;
+      if (targetPos === "SUP") return OUTFIELD_PLAYERS;
+      return OUTFIELD_PLAYERS.filter(p => {
+        if (targetPos === "ST") {
+          return p.positions.includes("ST") || p.positions.includes("CF");
+        }
+        return p.positions.includes(targetPos);
+      });
+    }
+
+    function getPlayerPositionChem(player, slotPos) {
+      if (!player) return 0;
+      if (player.isGK) {
+        return slotPos === "POR" ? 3 : 1;
+      }
+      if (slotPos === "POR") return 1;
+
+      const positions = player.positions;
+      if (slotPos === "ST") {
+        if (positions[0] === "ST" || positions[0] === "CF") return 3;
+        if (positions.includes("ST") || positions.includes("CF")) return 2;
+        return 1;
+      }
+      if (positions[0] === slotPos) return 3;
+      if (positions.includes(slotPos)) return 2;
+      return 1;
+    }
+
+    function getChemBadgeStyle(chem) {
+      if (chem === 3) return "bg-emerald-500 text-slate-950 border-emerald-200";
+      if (chem === 2) return "bg-amber-400 text-slate-950 border-amber-200";
+      return "bg-rose-500 text-white border-rose-200";
+    }
+
+    function getCardTierClass(rating) {
+      if (rating >= 88) return "card-gold card-shine";
+      if (rating >= 82) return "card-emerald card-shine";
+      return "card-silver";
+    }
+
+    function shortPlayerName(name) {
+      if (!name) return "";
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0];
+      if (["de", "del", "la", "da", "dos", "van", "di"].includes(parts[parts.length - 2].toLowerCase())) {
+        return parts.slice(-2).join(" ");
+      }
+      return parts[parts.length - 1];
+    }
+
+    function getUsedNamesSet() {
+      const used = new Set();
+      Object.values(state.squad).forEach(p => { if (p) used.add(p.name); });
+      state.bench.forEach(p => { if (p) used.add(p.name); });
+      return used;
+    }
+
+    function getTeamStats() {
+      const slots = FORMATIONS[state.formation].slots;
+      const entries = slots
+        .map(s => ({ slot: s, player: state.squad[s.id] }))
+        .filter(e => Boolean(e.player));
+
+      if (entries.length === 0) return { avgRating: 0, chemistry: 0, count: 0, posChemSum: 0 };
+
+      const sum = entries.reduce((acc, e) => acc + e.player.rating, 0);
+      const avgRating = Number((sum / entries.length).toFixed(1));
+
+      let posChemSum = 0;
+      const clubCounts = {};
+      const countryCounts = {};
+
+      entries.forEach(({ slot, player }) => {
+        posChemSum += getPlayerPositionChem(player, slot.pos);
+        clubCounts[player.club] = (clubCounts[player.club] || 0) + 1;
+        countryCounts[player.country] = (countryCounts[player.country] || 0) + 1;
+      });
+
+      let linkBonus = 0;
+      Object.values(clubCounts).forEach(c => {
+        if (c >= 2) linkBonus += (c - 1) * 6;
+      });
+      Object.values(countryCounts).forEach(c => {
+        if (c >= 2) linkBonus += (c - 1) * 4;
+      });
+
+      const posChemNormalized = Math.round((posChemSum / 33) * 70);
+      const chemistry = Math.min(100, posChemNormalized + Math.min(30, linkBonus));
+
+      return { avgRating, chemistry, count: entries.length, posChemSum };
+    }
+
+    function getMySquadStats() {
+      const f = FORMATIONS[state.mySquad.formation] || FORMATIONS["4-3-3 (Plano)"];
+      const entries = f.slots
+        .map(s => {
+          const pName = state.mySquad.slots[s.id];
+          return { slot: s, player: pName ? PLAYERS_BY_NAME[pName] : null };
+        })
+        .filter(e => Boolean(e.player));
+
+      if (entries.length === 0) return { avgRating: 0, chemistry: 0, count: 0, posChemSum: 0 };
+
+      const sum = entries.reduce((acc, e) => acc + e.player.rating, 0);
+      const avgRating = Number((sum / entries.length).toFixed(1));
+
+      let posChemSum = 0;
+      const clubCounts = {};
+      const countryCounts = {};
+
+      entries.forEach(({ slot, player }) => {
+        posChemSum += getPlayerPositionChem(player, slot.pos);
+        clubCounts[player.club] = (clubCounts[player.club] || 0) + 1;
+        countryCounts[player.country] = (countryCounts[player.country] || 0) + 1;
+      });
+
+      let linkBonus = 0;
+      Object.values(clubCounts).forEach(c => {
+        if (c >= 2) linkBonus += (c - 1) * 6;
+      });
+      Object.values(countryCounts).forEach(c => {
+        if (c >= 2) linkBonus += (c - 1) * 4;
+      });
+
+      const posChemNormalized = Math.round((posChemSum / 33) * 70);
+      const chemistry = Math.min(100, posChemNormalized + Math.min(30, linkBonus));
+
+      return { avgRating, chemistry, count: entries.length, posChemSum };
+    }
+
+    function openMySquadPickModal(slotId) {
+      const f = FORMATIONS[state.mySquad.formation] || FORMATIONS["4-3-3 (Plano)"];
+      const slot = f.slots.find(s => s.id === slotId);
+      if (!slot) return;
+
+      const currentName = state.mySquad.slots[slotId] || null;
+      const usedInOtherSlots = new Set(
+        Object.entries(state.mySquad.slots)
+          .filter(([id, name]) => Number(id) !== slotId && name)
+          .map(([, name]) => name)
+      );
+
+      const ownedPlayers = Object.keys(state.collection)
+        .filter(k => state.collection[k] > 0 && PLAYERS_BY_NAME[k] && !usedInOtherSlots.has(k))
+        .map(k => PLAYERS_BY_NAME[k])
+        .sort((a, b) => {
+          const chemA = getPlayerPositionChem(a, slot.pos);
+          const chemB = getPlayerPositionChem(b, slot.pos);
+          if (chemB !== chemA) return chemB - chemA;
+          return b.rating - a.rating;
+        });
+
+      document.getElementById("pick-modal-title").textContent = `Mi Plantilla • ${slot.label}`;
+      document.getElementById("pick-modal-subtitle").textContent = ownedPlayers.length
+        ? `${ownedPlayers.length} jugadores disponibles de tu club`
+        : "Abre sobres para conseguir jugadores";
+
+      const container = document.getElementById("pick-options-container");
+      const removeBtnHtml = currentName
+        ? `<button id="btn-remove-mysquad-slot" class="shrink-0 w-full py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-black text-xs active:scale-[0.98] transition">Quitar a ${shortPlayerName(currentName)} de esta posición</button>`
+        : "";
+
+      if (ownedPlayers.length === 0) {
+        container.innerHTML = `
+          ${removeBtnHtml}
+          <div class="shrink-0 p-6 text-center text-xs text-slate-400 bg-[#0f172a] rounded-2xl border border-slate-800">
+            No tienes jugadores disponibles en tu club. Ve a <span class="text-amber-300 font-bold">Mis Sobres</span> para conseguir más cartas.
+          </div>
+        `;
+      } else {
+        container.innerHTML = removeBtnHtml + ownedPlayers.map((p, idx) => {
+          const tierClass = getCardTierClass(p.rating);
+          const chem = getPlayerPositionChem(p, slot.pos);
+          const chemBadge = getChemBadgeStyle(chem);
+          const isCurrent = p.name === currentName;
+          return `
+            <button
+              data-mysquad-player="${p.name.replace(/"/g, "&quot;")}"
+              style="animation-delay: ${Math.min(idx, 8) * 30}ms"
+              class="shrink-0 w-full text-left p-2.5 rounded-2xl transition active:scale-[0.98] animate-card-deal ${tierClass} ${isCurrent ? "ring-2 ring-emerald-400" : ""}"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-11 h-11 shrink-0 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center font-black">
+                    <span class="text-base text-white leading-none">${p.rating}</span>
+                    <span class="text-[8px] text-emerald-300 uppercase">${p.posDisplay}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-white text-sm leading-tight truncate">${p.name}</div>
+                    <div class="text-[11px] text-slate-300 truncate">${p.club} • ${p.country}</div>
+                    <div class="text-[10px] text-emerald-400/90 truncate">${p.positions.join(", ")}</div>
+                  </div>
+                </div>
+                <span class="shrink-0 px-2 py-1 rounded-full border text-[10px] font-black ${chemBadge}">${chem}/3</span>
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      const removeBtn = document.getElementById("btn-remove-mysquad-slot");
+      if (removeBtn) {
+        removeBtn.addEventListener("click", () => {
+          delete state.mySquad.slots[slotId];
+          saveClubData();
+          document.getElementById("pick-modal").classList.add("hidden");
+          render();
+        });
+      }
+
+      container.querySelectorAll("[data-mysquad-player]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pName = btn.getAttribute("data-mysquad-player");
+          state.mySquad.slots[slotId] = pName;
+          saveClubData();
+          document.getElementById("pick-modal").classList.add("hidden");
+          render();
+        });
+      });
+
+      document.getElementById("pick-modal").classList.remove("hidden");
+    }
+
+    function openPickModal(slotId, benchIdx) {
+      state.activeSlot = slotId;
+      state.activeBenchIndex = benchIdx;
+
+      let targetPos = "SUP";
+      let titleText = "Elige un jugador";
+
+      if (slotId !== null && slotId !== undefined) {
+        const slot = FORMATIONS[state.formation].slots.find(s => s.id === slotId);
+        if (!slot) return;
+        targetPos = slot.pos;
+        titleText = `Elige ${slot.label}`;
+      } else if (benchIdx !== null && benchIdx !== undefined) {
+        targetPos = benchIdx === 0 ? "POR" : "SUP";
+        titleText = benchIdx === 0 ? "Banquillo • POR" : `Banquillo • SUP ${benchIdx}`;
+      }
+
+      const used = getUsedNamesSet();
+      let pool = getPoolForPosition(targetPos).filter(p => !used.has(p.name));
+      if (pool.length < 5) {
+        const fallback = (targetPos === "POR" ? GOALKEEPERS : OUTFIELD_PLAYERS).filter(p => !used.has(p.name));
+        pool = fallback;
+      }
+
+      const options = shuffle(pool).slice(0, 5);
+
+      document.getElementById("pick-modal-title").textContent = titleText;
+      document.getElementById("pick-modal-subtitle").textContent = `${options.length} elecciones aleatorias`;
+
+      const container = document.getElementById("pick-options-container");
+      container.innerHTML = options.map((p, idx) => {
+        const tierClass = getCardTierClass(p.rating);
+        const chem = slotId !== null && slotId !== undefined ? getPlayerPositionChem(p, targetPos) : (targetPos === "POR" ? 3 : 3);
+        const chemBadge = getChemBadgeStyle(chem);
+        const statsLine = p.isGK
+          ? `SAQ ${p.saq} • EST ${p.est} • POS ${p.posGk} • REF ${p.ref} • FIS ${p.fis}`
+          : `VEL ${p.vel} • REG ${p.reg} • TIR ${p.tir} • PAS ${p.pas} • DEF ${p.def} • FIS ${p.fis}`;
+        const posBadgeText = p.isGK ? "POR" : p.positions.join(", ");
+
+        return `
+          <button
+            data-pick-idx="${idx}"
+            style="animation-delay: ${idx * 45}ms"
+            class="shrink-0 w-full text-left p-2.5 rounded-2xl transition active:scale-[0.98] animate-card-deal ${tierClass}"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-11 h-11 shrink-0 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center font-black">
+                  <span class="text-base text-white leading-none">${p.rating}</span>
+                  <span class="text-[8px] text-emerald-300 uppercase">${p.posDisplay}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-white text-sm leading-tight truncate">${p.name}</div>
+                  <div class="text-[11px] text-slate-300 truncate">${p.club} • ${p.country}</div>
+                  <div class="text-[10px] font-bold text-amber-300/95 truncate">${posBadgeText}</div>
+                  <div class="text-[9px] text-emerald-400/90 truncate mt-0.5">${statsLine}</div>
+                </div>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-full border text-[10px] font-black ${chemBadge}">${chem}/3</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-pick-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = options[parseInt(btn.getAttribute("data-pick-idx"), 10)];
+          if (!picked) return;
+          btn.classList.add("animate-pick-confirm");
+          setTimeout(() => {
+            if (slotId !== null && slotId !== undefined) {
+              state.squad[slotId] = picked;
+              state.lastPlacedSlot = slotId;
+            } else if (benchIdx !== null && benchIdx !== undefined) {
+              state.bench[benchIdx] = picked;
+            }
+            document.getElementById("pick-modal").classList.add("hidden");
+            render();
+            setTimeout(() => { state.lastPlacedSlot = null; }, 300);
+          }, 120);
+        });
+      });
+
+      document.getElementById("pick-modal").classList.remove("hidden");
+    }
+
+    function showMatchModal(title, match, rewards = []) {
+      const penText = match.penalties
+        ? `<div class="text-xs text-amber-400 font-bold mt-1">Penaltis: ${match.penalties.a} - ${match.penalties.b}</div>`
+        : match.extraTime
+        ? `<div class="text-xs text-amber-400 font-bold mt-1">Tras prórroga</div>`
+        : "";
+
+      const eventsHtml = match.events.length
+        ? match.events.map(e => `
+            <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-800/80 last:border-0 gap-2">
+              <span class="font-mono text-slate-400 shrink-0 w-7">${e.min}'</span>
+              <span class="flex-1 text-left ${e.team === "A" ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}">
+                ⚽ Gol de ${e.scorer} <span class="opacity-85 font-normal">(${e.clubLabel})</span>
+              </span>
+            </div>
+          `).join("")
+        : `<div class="text-xs text-slate-400 text-center py-2">Partido muy cerrado sin goles</div>`;
+
+      const rewardsHtml = rewards.length
+        ? `
+          <div class="mt-3 p-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 flex flex-wrap items-center justify-center gap-2">
+            ${rewards.map(r => `<span class="text-[11px] font-black text-amber-300">${r}</span>`).join(" • ")}
+          </div>
+        `
+        : "";
+
+      document.getElementById("info-modal-content").innerHTML = `
+        <div class="text-center mb-3">
+          <div class="text-[11px] uppercase tracking-widest text-emerald-400 font-bold">${title}</div>
+        </div>
+        <div class="text-center">
+          <div class="flex items-center justify-between bg-[#090e14] rounded-2xl p-4 border border-slate-800">
+            <div class="flex-1 text-left font-extrabold text-sm text-emerald-400 leading-tight">${match.teamA}</div>
+            <div class="px-3 text-2xl font-black text-white tracking-wider">${match.goalsA} - ${match.goalsB}</div>
+            <div class="flex-1 text-right font-extrabold text-sm text-slate-200 leading-tight">${match.teamB}</div>
+          </div>
+          ${penText}
+          ${rewardsHtml}
+        </div>
+        <div class="mt-4 bg-[#090e14]/70 rounded-2xl p-3 border border-slate-800">
+          <div class="text-[11px] font-bold text-slate-400 uppercase mb-1.5">Goles</div>
+          ${eventsHtml}
+        </div>
+      `;
+      document.getElementById("info-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("close-pick-modal").addEventListener("click", () => {
+      document.getElementById("pick-modal").classList.add("hidden");
+    });
+    document.getElementById("close-info-modal").addEventListener("click", () => {
+      document.getElementById("info-modal").classList.add("hidden");
+    });
+
+    // =========================================================================
+    // MOTOR DEL TORNEO: ONCES 4-3-3 OFICIALES Y GOLEADORES REALES
+    // =========================================================================
+    function buildClubBestXI(clubName) {
+      const clubGK = GOALKEEPERS.filter(p => p.club === clubName).sort((a, b) => b.rating - a.rating);
+      const clubOut = OUTFIELD_PLAYERS.filter(p => p.club === clubName).sort((a, b) => b.rating - a.rating);
+      const used = new Set();
+      const xi = [];
+
+      const pickBest = (predicate) => {
+        let candidate = clubOut.find(p => !used.has(p.name) && predicate(p));
+        if (!candidate) candidate = clubOut.find(p => !used.has(p.name));
+        if (candidate) {
+          used.add(candidate.name);
+          xi.push(candidate);
+        }
+      };
+
+      if (clubGK.length > 0) {
+        used.add(clubGK[0].name);
+        xi.push(clubGK[0]);
+      }
+
+      pickBest(p => p.positions.includes("LB"));
+      pickBest(p => p.positions.includes("CB"));
+      pickBest(p => p.positions.includes("CB"));
+      pickBest(p => p.positions.includes("RB"));
+
+      pickBest(p => p.positions.includes("CDM") || p.positions.includes("CM"));
+      pickBest(p => p.positions.includes("CM") || p.positions.includes("CDM") || p.positions.includes("CAM"));
+      pickBest(p => p.positions.includes("CAM") || p.positions.includes("CM"));
+
+      pickBest(p => p.positions.includes("LW") || p.positions.includes("LM"));
+      pickBest(p => p.positions.includes("ST") || p.positions.includes("CF"));
+      pickBest(p => p.positions.includes("RW") || p.positions.includes("RM"));
+
+      while (xi.length < 11) {
+        const next = clubOut.find(p => !used.has(p.name));
+        if (!next) break;
+        used.add(next.name);
+        xi.push(next);
+      }
+
+      const avg = xi.length ? Number((xi.reduce((s, p) => s + p.rating, 0) / xi.length).toFixed(1)) : 75;
+      return { name: clubName, xi, rating: avg };
+    }
+
+    function pickRealScorer(xiPlayers, teamLabel) {
+      const outfield = xiPlayers.filter(p => p && !p.isGK);
+      if (outfield.length === 0) return { name: "Jugador", clubLabel: teamLabel };
+
+      const weighted = outfield.map(p => {
+        let posWeight = 1;
+        if (p.positions.includes("ST") || p.positions.includes("CF")) posWeight = 5.0;
+        else if (p.positions.includes("LW") || p.positions.includes("RW")) posWeight = 3.6;
+        else if (p.positions.includes("CAM") || p.positions.includes("LM") || p.positions.includes("RM")) posWeight = 2.4;
+        else if (p.positions.includes("CM") || p.positions.includes("CDM")) posWeight = 1.4;
+        else posWeight = 0.45;
+
+        const tirFactor = Math.max(40, p.tir || 60) / 70;
+        return { p, w: posWeight * tirFactor };
+      });
+
+      const total = weighted.reduce((acc, item) => acc + item.w, 0);
+      let r = Math.random() * total;
+      for (const item of weighted) {
+        r -= item.w;
+        if (r <= 0) return { name: item.p.name, clubLabel: teamLabel };
+      }
+      return { name: weighted[0].p.name, clubLabel: teamLabel };
+    }
+
+    function simulateSingleMatch(teamA, teamB, isKnockout = false) {
+      // Peso real de Media y Química en la diferencia de fuerza
+      const diff = (teamA.effectiveRating - teamB.effectiveRating) * 0.22;
+      const baseA = Math.max(0.35, Math.min(4.0, 1.45 + diff));
+      const baseB = Math.max(0.35, Math.min(4.0, 1.45 - diff));
+
+      const sampleGoals = (lam) => {
+        let g = 0;
+        const cap = 6;
+        for (let i = 0; i < cap; i++) {
+          if (Math.random() < lam / cap) g++;
+        }
+        return g;
+      };
+
+      let goalsA = sampleGoals(baseA);
+      let goalsB = sampleGoals(baseB);
+      let extraTime = false;
+      let penalties = null;
+
+      if (isKnockout && goalsA === goalsB) {
+        extraTime = true;
+        const etAdvantage = Math.max(0.25, Math.min(0.75, 0.5 + (teamA.effectiveRating - teamB.effectiveRating) * 0.03));
+        const roll = Math.random();
+        if (roll < etAdvantage * 0.68) goalsA += 1;
+        else if (roll < 0.68) goalsB += 1;
+        if (goalsA === goalsB) {
+          let penA = 3 + Math.floor(Math.random() * 3);
+          let penB = 3 + Math.floor(Math.random() * 3);
+          if (penA === penB) {
+            if (Math.random() < etAdvantage) penA += 1;
+            else penB += 1;
+          }
+          penalties = { a: penA, b: penB };
+        }
+      }
+
+      const events = [];
+      for (let i = 0; i < goalsA; i++) {
+        const scorer = pickRealScorer(teamA.xi, teamA.name);
+        events.push({
+          min: extraTime && i === goalsA - 1 ? 91 + Math.floor(Math.random() * 29) : 3 + Math.floor(Math.random() * 87),
+          team: "A",
+          scorer: scorer.name,
+          clubLabel: scorer.clubLabel
+        });
+      }
+      for (let i = 0; i < goalsB; i++) {
+        const scorer = pickRealScorer(teamB.xi, teamB.name);
+        events.push({
+          min: extraTime && i === goalsB - 1 ? 91 + Math.floor(Math.random() * 29) : 3 + Math.floor(Math.random() * 87),
+          team: "B",
+          scorer: scorer.name,
+          clubLabel: scorer.clubLabel
+        });
+      }
+      events.sort((a, b) => a.min - b.min);
+
+      const wonA = penalties ? penalties.a > penalties.b : goalsA > goalsB;
+
+      return {
+        teamA: teamA.name,
+        teamB: teamB.name,
+        goalsA,
+        goalsB,
+        extraTime,
+        penalties,
+        events,
+        wonA
+      };
+    }
+
+    function getUserTeamObject() {
+      const stats = getTeamStats();
+      const xi = FORMATIONS[state.formation].slots.map(s => state.squad[s.id]).filter(Boolean);
+      const chemBonus = (stats.chemistry - 55) * 0.1;
+      const customName = (state.teamName || "").trim() || "Mi Draft";
+      return {
+        name: customName,
+        isUser: true,
+        xi,
+        rating: stats.avgRating,
+        chem: stats.chemistry,
+        effectiveRating: Number((stats.avgRating + chemBonus).toFixed(1)),
+        pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0
+      };
+    }
+
+    function startTournament() {
+      const stats = getTeamStats();
+      if (stats.count < 11) return;
+
+      state.benchOpen = false;
+      const drawer = document.getElementById("bench-drawer");
+      if (drawer) {
+        drawer.classList.remove("open");
+        drawer.classList.add("closed");
+      }
+
+      // 1. Fase de Grupos: completamente aleatoria entre los 20 clubes de LaLiga
+      const shuffledClubs = shuffle(LALIGA_TEAMS);
+      const groupClubNames = shuffledClubs.slice(0, 3);
+      const groupRivals = groupClubNames.map(name => {
+        const clubData = buildClubBestXI(name);
+        return {
+          name: clubData.name,
+          isUser: false,
+          xi: clubData.xi,
+          rating: clubData.rating,
+          effectiveRating: clubData.rating,
+          pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0
+        };
+      });
+
+      // 2. Eliminatorias: rivales restantes ordenados por calidad real (media del once 4-3-3)
+      //    y priorizando a los gigantes en Semifinales y Final
+      const remainingClubs = shuffledClubs
+        .slice(3)
+        .map(name => {
+          const clubData = buildClubBestXI(name);
+          return {
+            name: clubData.name,
+            isUser: false,
+            xi: clubData.xi,
+            rating: clubData.rating,
+            effectiveRating: clubData.rating
+          };
+        })
+        .sort((a, b) => a.rating - b.rating);
+
+      // Dividir en franjas de nivel: Octavos (medio/bajo-medio), Cuartos (medio-alto), Semis y Final (top)
+      const n = remainingClubs.length;
+      const ko16Pool = remainingClubs.slice(Math.floor(n * 0.2), Math.floor(n * 0.55));
+      const ko8Pool = remainingClubs.slice(Math.floor(n * 0.55), Math.max(Math.floor(n * 0.8), n - 4));
+      const topPool = remainingClubs.slice(Math.max(0, n - 4)); // Los 4 mejores disponibles
+
+      const ko16 = shuffle(ko16Pool)[0] || remainingClubs[0];
+      const ko8 = shuffle(ko8Pool.filter(c => c.name !== ko16.name))[0] || remainingClubs[Math.floor(n * 0.6)];
+
+      const topAvailable = topPool.filter(c => c.name !== ko16.name && c.name !== ko8.name);
+      // Asegurar que en Semis y Final estén los más fuertes (si Barça/Madrid/Atlético no estaban en tu grupo, caen aquí)
+      const ko4 = topAvailable.length >= 2
+        ? topAvailable[topAvailable.length - 2]
+        : remainingClubs[Math.max(0, n - 2)];
+      const ko2 = topAvailable.length >= 1
+        ? topAvailable[topAvailable.length - 1]
+        : remainingClubs[n - 1];
+
+      state.tournament = {
+        stage: "groups",
+        matchday: 0,
+        group: [getUserTeamObject(), ...groupRivals],
+        koPool: [ko16, ko8, ko4, ko2],
+        koHistory: [],
+        elimReason: ""
+      };
+      state.screen = "tournament";
+      render();
+    }
+
+    function getSortedGroup() {
+      if (!state.tournament || !state.tournament.group) return [];
+      return [...state.tournament.group].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const dgA = a.gf - a.gc;
+        const dgB = b.gf - b.gc;
+        if (dgB !== dgA) return dgB - dgA;
+        return b.gf - a.gf;
+      });
+    }
+
+    function applyGroupResult(teamA, teamB, match) {
+      teamA.pj++; teamB.pj++;
+      teamA.gf += match.goalsA; teamA.gc += match.goalsB;
+      teamB.gf += match.goalsB; teamB.gc += match.goalsA;
+      if (match.goalsA > match.goalsB) {
+        teamA.pg++; teamA.pts += 3;
+        teamB.pp++;
+      } else if (match.goalsA < match.goalsB) {
+        teamB.pg++; teamB.pts += 3;
+        teamA.pp++;
+      } else {
+        teamA.pe++; teamA.pts += 1;
+        teamB.pe++; teamB.pts += 1;
+      }
+    }
+
+    function simulateNextMatchday() {
+      const t = state.tournament;
+      if (!t || t.stage !== "groups") return;
+      const g = t.group;
+      const md = t.matchday;
+
+      const pairings = [
+        [[0, 1], [2, 3]],
+        [[0, 2], [1, 3]],
+        [[0, 3], [1, 2]]
+      ][md];
+
+      const userMatch = simulateSingleMatch(g[pairings[0][0]], g[pairings[0][1]], false);
+      applyGroupResult(g[pairings[0][0]], g[pairings[0][1]], userMatch);
+
+      const otherMatch = simulateSingleMatch(g[pairings[1][0]], g[pairings[1][1]], false);
+      applyGroupResult(g[pairings[1][0]], g[pairings[1][1]], otherMatch);
+
+      const rewards = [];
+      if (userMatch.goalsA > userMatch.goalsB) {
+        state.coins += 25;
+        rewards.push("+25 monedas (Victoria)");
+      } else if (userMatch.goalsA === userMatch.goalsB) {
+        state.coins += 10;
+        rewards.push("+10 monedas (Empate)");
+      } else {
+        state.coins += 5;
+        rewards.push("+5 monedas (Derrota)");
+      }
+
+      t.matchday++;
+
+      if (t.matchday >= 3) {
+        const sorted = getSortedGroup();
+        const userPos = sorted.findIndex(x => x.isUser);
+        if (userPos < 2) {
+          t.stage = "ko_16";
+          state.coins += 100;
+          rewards.push("+100 monedas (Pasar de ronda)");
+        } else {
+          t.stage = "eliminated";
+          t.elimReason = `Eliminado en Fase de Grupos (${userPos + 1}º del Grupo A)`;
+        }
+      }
+
+      saveClubData();
+      render();
+      showMatchModal(`Jornada ${t.matchday} • Fase de Grupos`, userMatch, rewards);
+    }
+
+    function simulateKnockoutRound() {
+      const t = state.tournament;
+      if (!t) return;
+
+      const stageMap = {
+        ko_16: { label: "Octavos de Final", next: "ko_8", idx: 0 },
+        ko_8: { label: "Cuartos de Final", next: "ko_4", idx: 1 },
+        ko_4: { label: "Semifinal", next: "ko_2", idx: 2 },
+        ko_2: { label: "Final", next: "champion", idx: 3 }
+      };
+      const meta = stageMap[t.stage];
+      if (!meta) return;
+
+      const userTeam = t.group.find(x => x.isUser);
+      const rival = t.koPool[meta.idx] || buildClubBestXI(LALIGA_TEAMS[0]);
+      const match = simulateSingleMatch(userTeam, rival, true);
+
+      t.koHistory.push({
+        round: meta.label,
+        teamB: rival.name,
+        goalsA: match.goalsA,
+        goalsB: match.goalsB
+      });
+
+      const rewards = [];
+      if (match.wonA) {
+        t.stage = meta.next;
+        if (meta.next === "champion") {
+          state.coins += 25 + 500;
+          state.savedPacks.push({ id: "elite", name: "Sobre Élite (Campeón)", minGuaranteed: 83 });
+          rewards.push("+25 monedas (Victoria)");
+          rewards.push("+500 monedas (Ganador del torneo)");
+          rewards.push("🎁 Sobre Élite guardado");
+        } else {
+          state.coins += 25 + 100;
+          rewards.push("+25 monedas (Victoria)");
+          rewards.push("+100 monedas (Pasar de ronda)");
+        }
+      } else {
+        t.stage = "eliminated";
+        t.elimReason = `Eliminado en ${meta.label} vs ${rival.name}`;
+        state.coins += 5;
+        rewards.push("+5 monedas (Derrota)");
+        // Solo un sobre por torneo según la ronda en la que caes
+        if (meta.idx === 3) {
+          state.savedPacks.push({ id: "oro", name: "Sobre Oro (Subcampeón)", minGuaranteed: 78 });
+          rewards.push("🎁 Sobre Oro guardado");
+        } else if (meta.idx === 2) {
+          state.savedPacks.push({ id: "bronce", name: "Sobre Bronce (Semifinal)", minGuaranteed: 0 });
+          rewards.push("🎁 Sobre Bronce guardado");
+        }
+      }
+
+      saveClubData();
+      render();
+      showMatchModal(meta.label, match, rewards);
+    }
+
+    function generatePackCards(minGuaranteed = 0) {
+      const cards = [];
+      const pickedNames = new Set();
+
+      if (minGuaranteed > 0) {
+        const guaranteedPool = shuffle(ALL_PLAYERS_LIST.filter(p => p.rating >= minGuaranteed));
+        if (guaranteedPool.length > 0) {
+          const p = guaranteedPool[0];
+          pickedNames.add(p.name);
+          const alreadyOwned = (state.collection[p.name] || 0) >= 1;
+          state.collection[p.name] = (state.collection[p.name] || 0) + 1;
+          cards.push({ player: p, isDuplicate: alreadyOwned, sold: false });
+        }
+      }
+
+      const pool = shuffle(ALL_PLAYERS_LIST.filter(p => !pickedNames.has(p.name)));
+      for (const p of pool) {
+        if (cards.length >= 5) break;
+        const alreadyOwned = (state.collection[p.name] || 0) >= 1;
+        state.collection[p.name] = (state.collection[p.name] || 0) + 1;
+        cards.push({ player: p, isDuplicate: alreadyOwned, sold: false });
+      }
+
+      return shuffle(cards);
+    }
+
+    function openSavedPack(index) {
+      const pack = state.savedPacks[index];
+      if (!pack) return;
+      state.savedPacks.splice(index, 1);
+      state.openedPackCards = generatePackCards(pack.minGuaranteed || 0);
+      saveClubData();
+      render();
+    }
+
+    function buyAndOpenPack(packId) {
+      const pack = PACK_CATALOG.find(p => p.id === packId);
+      if (!pack || state.coins < pack.cost) return;
+      state.coins -= pack.cost;
+      state.openedPackCards = generatePackCards(pack.minGuaranteed);
+      saveClubData();
+      render();
+    }
+
+    function sellOpenedDuplicate(idx) {
+      const item = state.openedPackCards && state.openedPackCards[idx];
+      if (!item || !item.isDuplicate || item.sold) return;
+      const value = getSellValue(item.player.rating);
+      item.sold = true;
+      state.coins += value;
+      if (state.collection[item.player.name] > 1) {
+        state.collection[item.player.name] -= 1;
+      }
+      saveClubData();
+      render();
+    }
+
+    function sellAllOpenedDuplicates() {
+      if (!state.openedPackCards) return;
+      state.openedPackCards.forEach((item, idx) => {
+        if (item.isDuplicate && !item.sold) {
+          sellOpenedDuplicate(idx);
+        }
+      });
+    }
+
+    function sellCollectionDuplicate(playerName) {
+      const count = state.collection[playerName] || 0;
+      const player = PLAYERS_BY_NAME[playerName];
+      if (!player || count <= 1) return;
+      state.collection[playerName] = count - 1;
+      state.coins += getSellValue(player.rating);
+      saveClubData();
+      render();
+    }
+
+    function sellAllCollectionDuplicates() {
+      let changed = false;
+      Object.keys(state.collection).forEach(name => {
+        const count = state.collection[name];
+        const player = PLAYERS_BY_NAME[name];
+        if (player && count > 1) {
+          const extras = count - 1;
+          state.coins += extras * getSellValue(player.rating);
+          state.collection[name] = 1;
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveClubData();
+        render();
+      }
+    }
+
+    // =========================================================================
+    // VISTAS / RENDERIZADO
+    // =========================================================================
+    function renderHome() {
+      const safeName = (state.teamName || "").replace(/"/g, "&quot;");
+      const ownedUnique = Object.keys(state.collection).filter(k => state.collection[k] > 0).length;
+      const totalPlayers = ALL_PLAYERS_LIST.length;
+      const packsCount = state.savedPacks.length;
+
+      return `
+        <div class="flex-1 flex flex-col justify-between p-5 animate-fade-in">
+          <!-- Barra superior de monedas -->
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              LaLiga • 2026/27
+            </div>
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black">
+              <span>🪙</span>
+              <span>${state.coins.toLocaleString("es-ES")}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 text-center">
+            <h1 class="text-4xl font-black tracking-tight text-white leading-none">
+              FOOTBALL <span class="text-[#10b981]">DRAFT</span>
+            </h1>
+            <p class="mt-2.5 text-sm text-slate-400 max-w-xs mx-auto">
+              Arma tu 11 titular, gana monedas en el torneo y abre sobres para completar tu club.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 my-5">
+            <div class="w-full p-3.5 rounded-2xl bg-[#131c26] border border-slate-700/80">
+              <label for="input-team-name" class="block text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-1.5">Nombre de tu equipo</label>
+              <input
+                id="input-team-name"
+                type="text"
+                maxlength="22"
+                value="${safeName}"
+                placeholder="Ej: Mi Draft"
+                class="w-full px-3.5 py-2 rounded-xl bg-[#0f172a] border border-slate-600 focus:border-emerald-400 focus:outline-none text-white font-bold text-sm placeholder:text-slate-500 transition"
+              />
+            </div>
+
+            <button id="btn-mode-actual" class="w-full p-4 rounded-3xl bg-gradient-to-br from-[#0f2e24] to-[#131c26] border border-emerald-500/40 text-left hover:border-emerald-400 active:scale-[0.98] transition shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Disponible</div>
+                  <div class="text-xl font-black text-white mt-0.5">Draft Actual</div>
+                  <div class="text-xs text-slate-400 mt-0.5">20 equipos de LaLiga • ${totalPlayers} jugadores</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">⚽</div>
+              </div>
+            </button>
+
+            <div class="w-full p-4 rounded-3xl bg-[#131c26]/60 border border-slate-800 text-left opacity-70 relative overflow-hidden">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">PRONTO</span>
+                  <div class="text-lg font-black text-slate-300 mt-0.5">Draft Histórico</div>
+                  <div class="text-xs text-slate-500">Plantillas legendarias del fútbol</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xl">🔒</div>
+              </div>
+            </div>
+
+            <!-- Mi Plantilla (guardada independientemente del Draft) -->
+            <button id="btn-open-mysquad" class="w-full p-4 rounded-3xl bg-gradient-to-br from-[#132238] to-[#131c26] border border-sky-500/40 text-left hover:border-sky-400 active:scale-[0.98] transition shadow-lg">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Club Personal</div>
+                  <div class="text-xl font-black text-white mt-0.5">Mi Plantilla</div>
+                  <div class="text-xs text-slate-400 mt-0.5">Alinea tus jugadores de sobres • ${getMySquadStats().count}/11</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl">🛡️</div>
+              </div>
+            </button>
+
+            <!-- Pestañas de Recompensas: Mis Sobres y Mis Jugadores -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-open-packs" class="relative p-3.5 rounded-2xl bg-[#131c26] border border-amber-500/40 hover:border-amber-400 text-left active:scale-[0.97] transition">
+                ${packsCount > 0 ? `<span class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow-md">${packsCount}</span>` : ""}
+                <div class="text-lg mb-1">🎁</div>
+                <div class="text-sm font-black text-white leading-tight">Mis Sobres</div>
+                <div class="text-[11px] text-amber-300/90 mt-0.5">${packsCount > 0 ? `${packsCount} sin abrir` : "Ir a la tienda"}</div>
+              </button>
+
+              <button id="btn-open-collection" class="p-3.5 rounded-2xl bg-[#131c26] border border-emerald-500/35 hover:border-emerald-400 text-left active:scale-[0.97] transition">
+                <div class="text-lg mb-1">🃏</div>
+                <div class="text-sm font-black text-white leading-tight">Mis Jugadores</div>
+                <div class="text-[11px] text-emerald-300/90 mt-0.5">${ownedUnique}/${totalPlayers} en tu club</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center text-[11px] text-slate-600 font-medium">
+            Base de datos v13 • Simulador táctil rápido
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPacks() {
+      const savedHtml = state.savedPacks.length
+        ? state.savedPacks.map((p, idx) => `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-[#2c220a] to-[#131c26] border border-amber-400/40">
+              <div>
+                <div class="text-sm font-black text-white">${p.name}</div>
+                <div class="text-[11px] text-amber-300/90">5 jugadores aleatorios</div>
+              </div>
+              <button data-open-saved="${idx}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs active:scale-95 transition">Abrir</button>
+            </div>
+          `).join("")
+        : `<div class="p-6 rounded-2xl bg-[#131c26]/60 border border-slate-800 text-center text-xs text-slate-400">No tienes sobres guardados. Ve a <span class="text-emerald-400 font-bold">Comprar Sobres</span> o gana el torneo.</div>`;
+
+      const shopHtml = PACK_CATALOG.map(pack => {
+        const canAfford = state.coins >= pack.cost;
+        return `
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br ${pack.cardBg} border flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${pack.badge}">5 jugadores</span>
+              <div class="text-base font-black text-white mt-1">${pack.name}</div>
+              <div class="text-[11px] text-slate-300">${pack.desc}</div>
+            </div>
+            <button
+              data-buy-pack="${pack.id}"
+              ${canAfford ? "" : "disabled"}
+              class="shrink-0 px-3.5 py-2.5 rounded-xl font-black text-xs transition ${canAfford ? "bg-emerald-500 hover:bg-emerald-400 text-slate-950 active:scale-95" : "bg-slate-800 text-slate-500 cursor-not-allowed"}"
+            >
+              🪙 ${pack.cost}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      const revealedHtml = state.openedPackCards
+        ? (() => {
+            const hasUnsoldDupes = state.openedPackCards.some(c => c.isDuplicate && !c.sold);
+            const cardsMarkup = state.openedPackCards.map((item, idx) => {
+              const p = item.player;
+              const tierClass = getCardTierClass(p.rating);
+              const sellVal = getSellValue(p.rating);
+              return `
+                <div style="animation-delay: ${idx * 60}ms" class="p-3 rounded-2xl animate-card-deal ${tierClass} ${item.sold ? "opacity-55" : ""}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-11 h-11 shrink-0 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center font-black">
+                        <span class="text-base text-white leading-none">${p.rating}</span>
+                        <span class="text-[8px] text-emerald-300 uppercase">${p.posDisplay}</span>
+                      </div>
+                      <div class="min-w-0">
+                        <div class="text-sm font-extrabold text-white truncate">${p.name}</div>
+                        <div class="text-[11px] text-slate-300 truncate">${p.club} • ${p.country}</div>
+                      </div>
+                    </div>
+                    ${
+                      item.isDuplicate
+                        ? item.sold
+                          ? `<span class="shrink-0 text-[10px] font-black px-2 py-1 rounded-lg bg-slate-700 text-slate-300">Vendido</span>`
+                          : `<button data-sell-opened="${idx}" class="shrink-0 text-[10px] font-black px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95 transition">Vender +${sellVal}</button>`
+                        : `<span class="shrink-0 text-[10px] font-black px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">NUEVO</span>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+            return `
+              <div class="p-3.5 rounded-3xl bg-[#131c26] border border-emerald-400/50 shadow-2xl flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                  <div class="text-xs font-black uppercase tracking-wider text-emerald-400">Sobre Abierto (5 cartas)</div>
+                  ${hasUnsoldDupes ? `<button id="btn-sell-all-opened" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40">Vender duplicados</button>` : ""}
+                </div>
+                <div class="flex flex-col gap-2">${cardsMarkup}</div>
+                <button id="btn-keep-pack" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs active:scale-[0.98] transition">Guardar en mi club</button>
+              </div>
+            `;
+          })()
+        : "";
+
+      const isSavedTab = state.packsTab === "saved";
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+            <h2 class="text-sm font-black text-white tracking-tight">Sobres</h2>
+            <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black">
+              <span>🪙</span><span>${state.coins.toLocaleString("es-ES")}</span>
+            </div>
+          </div>
+
+          <!-- Dos pestañas: Mis Sobres / Comprar Sobres -->
+          <div class="shrink-0 px-4 pt-3 pb-2">
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+              <button
+                data-packs-tab="saved"
+                class="py-2 rounded-xl text-xs font-black transition active:scale-95 ${isSavedTab ? "bg-amber-400 text-slate-950 shadow" : "text-slate-400 hover:text-white"}"
+              >
+                Mis Sobres (${state.savedPacks.length})
+              </button>
+              <button
+                data-packs-tab="shop"
+                class="py-2 rounded-xl text-xs font-black transition active:scale-95 ${!isSavedTab ? "bg-emerald-500 text-slate-950 shadow" : "text-slate-400 hover:text-white"}"
+              >
+                Comprar Sobres
+              </button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar p-4 pt-2 flex flex-col gap-4">
+            ${revealedHtml}
+            ${
+              isSavedTab
+                ? `<div class="flex flex-col gap-2">${savedHtml}</div>`
+                : `<div class="flex flex-col gap-2.5">${shopHtml}</div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollection() {
+      const ownedNames = Object.keys(state.collection).filter(k => state.collection[k] > 0 && PLAYERS_BY_NAME[k]);
+      const ownedTotal = ownedNames.length;
+      const totalPlayers = ALL_PLAYERS_LIST.length;
+      const totalDuplicates = ownedNames.reduce((acc, k) => acc + Math.max(0, state.collection[k] - 1), 0);
+
+      const q = (state.collectionSearch || "").trim().toLowerCase();
+      const filtered = ownedNames
+        .map(name => ({ player: PLAYERS_BY_NAME[name], count: state.collection[name] }))
+        .filter(({ player }) => {
+          if (state.collectionFilter !== "Todos" && getBroadPosition(player) !== state.collectionFilter) return false;
+          if (q && !player.name.toLowerCase().includes(q) && !player.club.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => b.player.rating - a.player.rating);
+
+      const filterBtns = ["Todos", "POR", "DEF", "MED", "DEL"].map(f => `
+        <button data-col-filter="${f}" class="px-3 py-1 rounded-xl text-[11px] font-black border transition ${state.collectionFilter === f ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-slate-800 text-slate-300 border-slate-700"}">${f}</button>
+      `).join("");
+
+      const listHtml = filtered.length
+        ? filtered.map(({ player: p, count }) => {
+            const sellVal = getSellValue(p.rating);
+            const tierBadge = p.rating >= 88
+              ? "bg-amber-500/20 text-amber-300 border-amber-400/50"
+              : p.rating >= 82
+              ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/50"
+              : "bg-slate-700/50 text-slate-200 border-slate-600";
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#131c26] border border-slate-800">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 shrink-0 rounded-xl border flex flex-col items-center justify-center font-black ${tierBadge}">
+                    <span class="text-sm leading-none">${p.rating}</span>
+                    <span class="text-[8px] uppercase">${p.posDisplay}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+                    <div class="text-[10px] text-slate-400 truncate">${p.club} • ${p.country}</div>
+                  </div>
+                </div>
+                ${
+                  count > 1
+                    ? `<button data-sell-col="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black active:scale-95 transition">x${count} • Vender +${sellVal}</button>`
+                    : `<span class="shrink-0 text-[10px] font-bold text-slate-500 px-2">x1</span>`
+                }
+              </div>
+            `;
+          }).join("")
+        : `<div class="p-6 text-center text-xs text-slate-400 bg-[#131c26]/60 rounded-2xl border border-slate-800">${ownedTotal === 0 ? "Aún no tienes jugadores. ¡Abre tu Sobre de Bienvenida!" : "No hay jugadores que coincidan con el filtro."}</div>`;
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+            <div class="text-center">
+              <h2 class="text-sm font-black text-white tracking-tight">Mis Jugadores</h2>
+              <div class="text-[10px] text-emerald-400 font-bold">${ownedTotal} / ${totalPlayers}</div>
+            </div>
+            <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black">
+              <span>🪙</span><span>${state.coins.toLocaleString("es-ES")}</span>
+            </div>
+          </div>
+
+          <div class="shrink-0 p-3 pb-2 flex flex-col gap-2 bg-slate-900/40 border-b border-slate-800/70">
+            <input
+              id="input-col-search"
+              type="text"
+              value="${(state.collectionSearch || "").replace(/"/g, "&quot;")}"
+              placeholder="Buscar por nombre o club..."
+              class="w-full px-3 py-2 rounded-xl bg-[#131c26] border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs text-white placeholder:text-slate-500"
+            />
+            <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+              <div class="flex gap-1.5">${filterBtns}</div>
+              ${totalDuplicates > 0 ? `<button id="btn-sell-all-col" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition">Vender ${totalDuplicates} dup.</button>` : ""}
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar p-3 flex flex-col gap-2">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMySquad() {
+      const fKey = state.mySquad.formation && FORMATIONS[state.mySquad.formation] ? state.mySquad.formation : "4-3-3 (Plano)";
+      const f = FORMATIONS[fKey];
+      const stats = getMySquadStats();
+
+      const slotsHtml = f.slots.map(s => {
+        const pName = state.mySquad.slots[s.id];
+        const p = pName ? PLAYERS_BY_NAME[pName] : null;
+        if (!p) {
+          return `
+            <button
+              data-mysquad-slot="${s.id}"
+              style="left:${s.x}%; top:${s.y}%; transform: translate(-50%, -50%);"
+              class="absolute w-14 h-16 rounded-xl bg-black/35 border border-dashed border-white/75 hover:border-white flex flex-col items-center justify-center backdrop-blur-[2px] active:scale-95 transition z-10 shadow-md"
+            >
+              <span class="text-lg font-black text-white leading-none">+</span>
+              <span class="text-[10px] font-extrabold text-white/95 mt-1">${s.label}</span>
+            </button>
+          `;
+        }
+
+        const chem = getPlayerPositionChem(p, s.pos);
+        const chemBadge = getChemBadgeStyle(chem);
+        const cardStyle = p.rating >= 88
+          ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 text-slate-950 border-amber-100"
+          : p.rating >= 82
+          ? "bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 text-slate-950 border-emerald-100"
+          : "bg-gradient-to-b from-slate-100 via-slate-200 to-slate-400 text-slate-950 border-white";
+
+        return `
+          <button
+            data-mysquad-slot="${s.id}"
+            style="left:${s.x}%; top:${s.y}%; transform: translate(-50%, -50%);"
+            class="absolute min-w-[64px] max-w-[76px] px-1.5 rounded-xl border-2 p-1 pt-1.5 flex flex-col items-center shadow-xl z-10 active:scale-95 transition ${cardStyle}"
+          >
+            <span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full border-2 text-[8px] font-black leading-none shadow-md ${chemBadge}">
+              ${chem}/3
+            </span>
+            <div class="w-full flex items-center justify-center leading-none">
+              <span class="text-xs font-black">${p.rating}</span>
+            </div>
+            <div class="text-[9px] font-extrabold uppercase tracking-tight leading-tight mt-0.5 text-center whitespace-nowrap">${shortPlayerName(p.name)}</div>
+            <div class="text-[8px] font-bold opacity-85 leading-none mt-0.5">${s.label}</div>
+          </button>
+        `;
+      }).join("");
+
+      const formationOptionsHtml = Object.keys(FORMATIONS).map(key => `
+        <option value="${key}" ${key === fKey ? "selected" : ""}>${key}</option>
+      `).join("");
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] relative overflow-hidden animate-fade-in">
+          <div class="shrink-0 relative z-20 flex items-center justify-between px-3 pt-2.5 pb-5 bg-slate-900/95 border-b border-slate-800">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+              <button id="btn-clear-mysquad" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center active:scale-95 transition" title="Vaciar plantilla">↺</button>
+            </div>
+            <div class="flex items-center">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-sky-300">${stats.count}/11</span>
+            </div>
+            <div class="absolute left-1/2 -bottom-6 -translate-x-1/2 flex items-center gap-5 px-5 py-2 rounded-2xl bg-slate-900/95 border border-sky-400/50 shadow-2xl backdrop-blur-sm pointer-events-none">
+              <div class="text-center min-w-[56px]">
+                <div class="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Media</div>
+                <div class="text-3xl font-black text-white leading-none mt-1">${stats.avgRating || "-"}</div>
+              </div>
+              <div class="w-px h-9 bg-slate-700"></div>
+              <div class="text-center min-w-[62px]">
+                <div class="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Química</div>
+                <div class="text-3xl font-black text-sky-400 leading-none mt-1">${stats.chemistry}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-1 min-h-0 px-2 pb-2 pt-7 flex relative">
+            <div class="relative w-full h-full rounded-2xl pitch-bg border-[4px] border-white/70 overflow-hidden shadow-lg">
+              <div class="absolute inset-x-0 top-1/2 h-[3px] bg-white/65 -translate-y-1/2"></div>
+              <div class="absolute left-1/2 top-1/2 w-24 h-24 rounded-full border-[3px] border-white/65 -translate-x-1/2 -translate-y-1/2"></div>
+              <div class="absolute left-1/2 top-0 w-40 h-16 border-x-[3px] border-b-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 top-0 w-20 h-7 border-x-[3px] border-b-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 bottom-0 w-40 h-16 border-x-[3px] border-t-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 bottom-0 w-20 h-7 border-x-[3px] border-t-[3px] border-white/65 -translate-x-1/2"></div>
+              ${slotsHtml}
+            </div>
+          </div>
+
+          <div class="shrink-0 px-3 pb-3 pt-1 flex items-center gap-2 bg-[#0f172a]">
+            <label for="select-mysquad-formation" class="text-[10px] font-black uppercase tracking-wider text-slate-400 shrink-0">Formación</label>
+            <select
+              id="select-mysquad-formation"
+              class="flex-1 px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white focus:border-sky-400 focus:outline-none"
+            >
+              ${formationOptionsHtml}
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFormation() {
+      const keys = Object.keys(FORMATIONS);
+      const cardsHtml = keys.map(key => {
+        const f = FORMATIONS[key];
+        const isSelected = state.formation === key;
+        const dotsHtml = f.slots.map(s => `
+          <span
+            style="left:${s.x}%; top:${s.y}%; transform: translate(-50%, -50%);"
+            class="absolute w-2 h-2 rounded-full ${s.pos === "POR" ? "bg-amber-300" : "bg-white"} shadow-sm"
+          ></span>
+        `).join("");
+
+        return `
+          <button
+            data-formation="${key}"
+            class="flex flex-col items-center p-1.5 rounded-xl border transition active:scale-95 ${
+              isSelected
+                ? "bg-emerald-500/20 border-emerald-400 shadow-md"
+                : "bg-[#131c26] border-slate-700/80 hover:border-slate-500"
+            }"
+          >
+            <div class="text-[11px] font-black text-white leading-tight">${f.title}</div>
+            <div class="text-[8px] font-bold ${isSelected ? "text-emerald-300" : "text-slate-400"} h-2.5 leading-none mb-1">${f.subtitle || ""}</div>
+            <div class="relative w-full aspect-[4/5] rounded-lg pitch-bg border border-white/60 overflow-hidden">
+              <div class="absolute inset-x-0 top-1/2 h-[1px] bg-white/50"></div>
+              <div class="absolute left-1/2 top-1/2 w-5 h-5 rounded-full border border-white/50 -translate-x-1/2 -translate-y-1/2"></div>
+              ${dotsHtml}
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+            <h2 class="text-sm font-black text-white tracking-tight">Elige tu formación</h2>
+            <div class="w-14"></div>
+          </div>
+
+          <div class="flex-1 min-h-0 p-2 grid grid-cols-3 grid-rows-4 gap-1.5">
+            ${cardsHtml}
+          </div>
+
+          <div class="shrink-0 p-2.5 pt-1 bg-[#0f172a]">
+            <button id="btn-begin-draft" class="w-full py-3 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition shadow-lg">
+              Comenzar Draft (${state.formation})
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDraft() {
+      const f = FORMATIONS[state.formation];
+      const stats = getTeamStats();
+      const isComplete = stats.count === 11;
+
+      const slotsHtml = f.slots.map(s => {
+        const p = state.squad[s.id];
+        const popClass = state.lastPlacedSlot === s.id ? "animate-slot-pop" : "";
+        if (!p) {
+          return `
+            <button
+              data-slot="${s.id}"
+              style="left:${s.x}%; top:${s.y}%; transform: translate(-50%, -50%);"
+              class="drag-slot absolute w-14 h-16 rounded-xl bg-black/35 border border-dashed border-white/75 hover:border-white flex flex-col items-center justify-center backdrop-blur-[2px] active:scale-95 transition z-10 shadow-md"
+            >
+              <span class="text-lg font-black text-white leading-none">+</span>
+              <span class="text-[10px] font-extrabold text-white/95 mt-1">${s.label}</span>
+            </button>
+          `;
+        }
+
+        const chem = getPlayerPositionChem(p, s.pos);
+        const chemBadge = getChemBadgeStyle(chem);
+        const cardStyle = p.rating >= 88
+          ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 text-slate-950 border-amber-100"
+          : p.rating >= 82
+          ? "bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 text-slate-950 border-emerald-100"
+          : "bg-gradient-to-b from-slate-100 via-slate-200 to-slate-400 text-slate-950 border-white";
+
+        return `
+          <button
+            data-slot="${s.id}"
+            style="left:${s.x}%; top:${s.y}%; transform: translate(-50%, -50%);"
+            class="drag-slot absolute min-w-[64px] max-w-[76px] px-1.5 rounded-xl border-2 p-1 pt-1.5 flex flex-col items-center shadow-xl z-10 ${cardStyle} ${popClass}"
+          >
+            <!-- Burbujita de química en la esquina superior derecha -->
+            <span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full border-2 text-[8px] font-black leading-none shadow-md ${chemBadge}">
+              ${chem}/3
+            </span>
+            <div class="w-full flex items-center justify-center leading-none">
+              <span class="text-xs font-black">${p.rating}</span>
+            </div>
+            <div class="text-[9px] font-extrabold uppercase tracking-tight leading-tight mt-0.5 text-center whitespace-nowrap">${shortPlayerName(p.name)}</div>
+            <div class="text-[8px] font-bold opacity-85 leading-none mt-0.5">${s.label}</div>
+          </button>
+        `;
+      }).join("");
+
+      const benchSlotsHtml = state.bench.map((bp, idx) => {
+        const label = idx === 0 ? "POR" : `SUP ${idx}`;
+        if (!bp) {
+          return `
+            <button
+              data-bench-slot="${idx}"
+              class="drag-slot min-w-0 h-[68px] rounded-xl bg-slate-900 border border-dashed border-slate-600 flex flex-col items-center justify-center p-1 active:scale-95 transition"
+            >
+              <span class="text-sm font-black text-emerald-400 leading-none">+</span>
+              <span class="text-[9px] font-bold text-slate-300 mt-1 truncate max-w-full">${label}</span>
+            </button>
+          `;
+        }
+        const badgeClass = bp.rating >= 88
+          ? "text-amber-300 border-amber-400/50 bg-amber-500/15"
+          : bp.rating >= 82
+          ? "text-emerald-300 border-emerald-400/50 bg-emerald-500/15"
+          : "text-slate-200 border-slate-500 bg-slate-700/40";
+
+        return `
+          <button
+            data-bench-slot="${idx}"
+            class="drag-slot min-w-0 h-[68px] rounded-xl border p-1 flex flex-col items-center justify-between active:scale-95 transition ${badgeClass}"
+          >
+            <span class="text-[11px] font-black leading-none">${bp.rating}</span>
+            <span class="text-[9px] font-extrabold text-white leading-tight truncate w-full text-center">${shortPlayerName(bp.name)}</span>
+            <span class="text-[8px] font-bold opacity-85 leading-none">${idx === 0 ? "POR" : bp.posDisplay}</span>
+          </button>
+        `;
+      }).join("");
+
+      const benchCount = state.bench.filter(Boolean).length;
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] relative overflow-hidden">
+          <!-- Cabecera rediseñada: Inicio + Reiniciar (izq) | X/11 (der) -->
+          <div class="shrink-0 relative z-20 flex items-center justify-between px-3 pt-2.5 pb-5 bg-slate-900/95 border-b border-slate-800">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition" title="Volver al menú principal">
+                Inicio
+              </button>
+              <button id="btn-reset-draft" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center active:scale-95 transition" title="Reiniciar Draft">↺</button>
+            </div>
+
+            <div class="flex items-center">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-amber-300">${stats.count}/11</span>
+            </div>
+
+            <!-- Indicadores centrales grandes de MEDIA y QUÍMICA superpuestos levemente sobre la zona superior vacía del campo -->
+            <div class="absolute left-1/2 -bottom-6 -translate-x-1/2 flex items-center gap-5 px-5 py-2 rounded-2xl bg-slate-900/95 border border-emerald-400/50 shadow-2xl backdrop-blur-sm pointer-events-none">
+              <div class="text-center min-w-[56px]">
+                <div class="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Media</div>
+                <div class="text-3xl font-black text-white leading-none mt-1">${stats.avgRating || "-"}</div>
+              </div>
+              <div class="w-px h-9 bg-slate-700"></div>
+              <div class="text-center min-w-[62px]">
+                <div class="text-[9px] font-extrabold text-slate-400 uppercase tracking-widest leading-none">Química</div>
+                <div class="text-3xl font-black text-emerald-400 leading-none mt-1">${stats.chemistry}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campo interactivo (líneas reglamentarias más gruesas y nítidas) -->
+          <div class="flex-1 min-h-0 px-2 pb-2 pt-7 flex relative">
+            <div class="relative w-full h-full rounded-2xl pitch-bg border-[4px] border-white/70 overflow-hidden shadow-lg">
+              <!-- Líneas del campo -->
+              <div class="absolute inset-x-0 top-1/2 h-[3px] bg-white/65 -translate-y-1/2"></div>
+              <div class="absolute left-1/2 top-1/2 w-24 h-24 rounded-full border-[3px] border-white/65 -translate-x-1/2 -translate-y-1/2"></div>
+              <div class="absolute left-1/2 top-0 w-40 h-16 border-x-[3px] border-b-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 top-0 w-20 h-7 border-x-[3px] border-b-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 bottom-0 w-40 h-16 border-x-[3px] border-t-[3px] border-white/65 -translate-x-1/2"></div>
+              <div class="absolute left-1/2 bottom-0 w-20 h-7 border-x-[3px] border-t-[3px] border-white/65 -translate-x-1/2"></div>
+              ${slotsHtml}
+            </div>
+          </div>
+
+          <!-- Barra inferior de acciones -->
+          <div class="shrink-0 px-3 pb-3 pt-1 flex gap-2 bg-[#0f172a]">
+            <button id="btn-toggle-bench" class="px-3.5 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-100 active:scale-95 transition">
+              Banquillo (${benchCount}/5)
+            </button>
+            ${
+              isComplete
+                ? `<button id="btn-start-tournament" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-lg pulse-gold active:scale-[0.98] transition">Ir al Torneo →</button>`
+                : `<button id="btn-next-pick" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Siguiente Pick</button>`
+            }
+          </div>
+
+          <!-- Cajón desplegable del banquillo (de borde a borde centrado) -->
+          <div id="bench-drawer" class="bench-drawer ${state.benchOpen ? "open" : "closed"} fixed bottom-0 inset-x-0 mx-auto w-full max-w-md z-40 bg-slate-900 border-t border-slate-700 rounded-t-3xl p-3 pb-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+              <div>
+                <h4 class="text-xs font-black text-white uppercase tracking-wider">Banquillo (5 suplentes)</h4>
+                <p class="text-[10px] text-slate-400">Mantén pulsado para arrastrar al campo</p>
+              </div>
+              <button id="btn-close-bench" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 w-full">
+              ${benchSlotsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTournament() {
+      const t = state.tournament;
+      if (!t) return renderHome();
+
+      const userTeam = t.group.find(x => x.isUser);
+      const sorted = getSortedGroup();
+      const rowsHtml = sorted.map((team, idx) => {
+        const dg = team.gf - team.gc;
+        const qual = idx < 2;
+        return `
+          <tr class="border-b border-slate-800/70 last:border-0 ${team.isUser ? "bg-emerald-500/15" : ""}">
+            <td class="py-2 pl-2 text-xs font-black ${qual ? "text-emerald-400" : "text-slate-500"}">${idx + 1}</td>
+            <td class="py-2 px-1 text-xs font-bold ${team.isUser ? "text-emerald-300" : "text-slate-200"} truncate max-w-[120px]">${team.name}</td>
+            <td class="py-2 text-center text-[11px] text-slate-400">${team.pj}</td>
+            <td class="py-2 text-center text-[11px] text-slate-400">${dg >= 0 ? `+${dg}` : dg}</td>
+            <td class="py-2 pr-2 text-center text-xs font-black text-white">${team.pts}</td>
+          </tr>
+        `;
+      }).join("");
+
+      let actionHtml = "";
+      let statusBanner = "";
+      let nextMatchHtml = "";
+
+      const renderNextMatchCard = (roundLabel, rivalTeam) => {
+        if (!rivalTeam || !userTeam) return "";
+        return `
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#162231] to-[#131c26] border border-emerald-500/40 shadow-lg">
+            <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400 text-center mb-2">
+              Próximo partido • ${roundLabel}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1 min-w-0 text-left">
+                <div class="text-sm font-black text-white truncate">${userTeam.name}</div>
+                <div class="text-[11px] font-bold text-emerald-300 mt-0.5">MED ${userTeam.rating} • QUÍM ${userTeam.chem ?? "-"}</div>
+              </div>
+              <div class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-black text-amber-300">VS</div>
+              <div class="flex-1 min-w-0 text-right">
+                <div class="text-sm font-black text-white truncate">${rivalTeam.name}</div>
+                <div class="text-[11px] font-bold text-slate-300 mt-0.5">MED ${rivalTeam.rating}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      if (t.stage === "groups") {
+        const nextRival = t.group[t.matchday + 1];
+        nextMatchHtml = renderNextMatchCard(`Jornada ${t.matchday + 1} (Grupos)`, nextRival);
+        actionHtml = `<button id="btn-sim-group" class="w-full py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Simular Jornada ${t.matchday + 1}</button>`;
+      } else if (t.stage === "champion") {
+        statusBanner = `
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 to-emerald-500/10 border border-amber-400/50 text-center">
+            <div class="text-3xl mb-1">🏆</div>
+            <div class="text-lg font-black text-amber-300">¡CAMPEÓN DEL TORNEO!</div>
+            <div class="text-xs text-slate-300 mt-0.5">${userTeam.name} levantó la copa</div>
+          </div>
+        `;
+        actionHtml = `<button id="btn-new-draft" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Hacer otro Draft</button>`;
+      } else if (t.stage === "eliminated") {
+        statusBanner = `
+          <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-center">
+            <div class="text-base font-black text-rose-400">Torneo Finalizado</div>
+            <div class="text-xs text-slate-300 mt-1">${t.elimReason}</div>
+          </div>
+        `;
+        actionHtml = `<button id="btn-new-draft" class="w-full py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Hacer otro Draft</button>`;
+      } else {
+        const koMeta = {
+          ko_16: { label: "Octavos de Final", idx: 0 },
+          ko_8: { label: "Cuartos de Final", idx: 1 },
+          ko_4: { label: "Semifinal", idx: 2 },
+          ko_2: { label: "Gran Final", idx: 3 }
+        }[t.stage];
+        const nextRival = t.koPool[koMeta.idx];
+        nextMatchHtml = renderNextMatchCard(koMeta.label, nextRival);
+        actionHtml = `<button id="btn-sim-ko" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm pulse-gold active:scale-[0.98] transition">Simular ${koMeta.label}</button>`;
+      }
+
+      const koHtml = t.koHistory.length
+        ? t.koHistory.map(k => `
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs py-2 px-3 rounded-xl bg-[#090e14] border border-slate-800">
+              <span class="text-slate-400 font-bold text-left truncate">${k.round}</span>
+              <span class="font-black text-white text-center px-2 tabular-nums">${k.goalsA} - ${k.goalsB}</span>
+              <span class="text-slate-300 truncate text-right">${k.teamB}</span>
+            </div>
+          `).join("")
+        : `<div class="text-xs text-slate-500 text-center py-2">Aún no se han jugado eliminatorias</div>`;
+
+      return `
+        <div class="flex-1 flex flex-col p-4 gap-3.5 animate-fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-black text-white tracking-tight">Torneo LaLiga</h2>
+              <p class="text-xs text-slate-400">${userTeam.name} vs 20 clubes oficiales (4-3-3)</p>
+            </div>
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+          </div>
+
+          ${statusBanner}
+          ${nextMatchHtml}
+
+          <div class="bg-[#131c26] border border-slate-800 rounded-2xl p-3">
+            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-400 mb-2">Grupo A (Pasan los 2 primeros)</div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[10px] text-slate-500 border-b border-slate-800">
+                  <th class="pb-1.5 pl-2">#</th>
+                  <th class="pb-1.5 px-1">Equipo</th>
+                  <th class="pb-1.5 text-center">PJ</th>
+                  <th class="pb-1.5 text-center">DG</th>
+                  <th class="pb-1.5 pr-2 text-center">PTS</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="bg-[#131c26] border border-slate-800 rounded-2xl p-3">
+            <div class="text-[11px] font-black uppercase tracking-wider text-amber-400 mb-2">Eliminatorias</div>
+            <div class="flex flex-col gap-1.5">${koHtml}</div>
+          </div>
+
+          <div class="mt-auto pt-1">${actionHtml}</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      if (state.screen === "home") app.innerHTML = renderHome();
+      else if (state.screen === "formation") app.innerHTML = renderFormation();
+      else if (state.screen === "draft") app.innerHTML = renderDraft();
+      else if (state.screen === "tournament") app.innerHTML = renderTournament();
+      else if (state.screen === "packs") app.innerHTML = renderPacks();
+      else if (state.screen === "collection") app.innerHTML = renderCollection();
+      else if (state.screen === "my_squad") app.innerHTML = renderMySquad();
+      attachListeners();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    function attachListeners() {
+      const inputTeamName = document.getElementById("input-team-name");
+      if (inputTeamName) inputTeamName.addEventListener("input", (e) => {
+        state.teamName = e.target.value;
+      });
+
+      const modeActual = document.getElementById("btn-mode-actual");
+      if (modeActual) modeActual.addEventListener("click", () => {
+        state.screen = "formation";
+        render();
+      });
+
+      const openPacksBtn = document.getElementById("btn-open-packs");
+      if (openPacksBtn) openPacksBtn.addEventListener("click", () => {
+        state.packsTab = state.savedPacks.length > 0 ? "saved" : "shop";
+        state.screen = "packs";
+        render();
+      });
+
+      document.querySelectorAll("[data-formation]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.formation = btn.getAttribute("data-formation");
+          render();
+        });
+      });
+
+      const beginDraftBtn = document.getElementById("btn-begin-draft");
+      if (beginDraftBtn) beginDraftBtn.addEventListener("click", () => {
+        state.squad = {};
+        state.bench = [null, null, null, null, null];
+        state.benchOpen = false;
+        state.lastPlacedSlot = null;
+        state.screen = "draft";
+        render();
+      });
+
+      document.querySelectorAll("[data-packs-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.packsTab = btn.getAttribute("data-packs-tab");
+          render();
+        });
+      });
+
+      const openMySquadBtn = document.getElementById("btn-open-mysquad");
+      if (openMySquadBtn) openMySquadBtn.addEventListener("click", () => {
+        state.screen = "my_squad";
+        render();
+      });
+
+      document.querySelectorAll("[data-mysquad-slot]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openMySquadPickModal(parseInt(btn.getAttribute("data-mysquad-slot"), 10));
+        });
+      });
+
+      const selectMySquadFormation = document.getElementById("select-mysquad-formation");
+      if (selectMySquadFormation) selectMySquadFormation.addEventListener("change", (e) => {
+        state.mySquad.formation = e.target.value;
+        saveClubData();
+        render();
+      });
+
+      const clearMySquadBtn = document.getElementById("btn-clear-mysquad");
+      if (clearMySquadBtn) clearMySquadBtn.addEventListener("click", () => {
+        state.mySquad.slots = {};
+        saveClubData();
+        render();
+      });
+
+      // Slots del campo: click para elegir / pulsación larga para arrastrar
+      document.querySelectorAll("[data-slot]").forEach(el => {
+        const slotId = parseInt(el.getAttribute("data-slot"), 10);
+        const player = state.squad[slotId];
+
+        el.addEventListener("pointerdown", (e) => {
+          if (!player) return;
+          dragState.startX = e.clientX;
+          dragState.startY = e.clientY;
+          dragState.timer = setTimeout(() => {
+            dragState.timer = null;
+            startDrag("field", slotId, player, e.clientX, e.clientY);
+          }, 200);
+        });
+
+        el.addEventListener("click", () => {
+          if (dragState.active || player) return;
+          openPickModal(slotId, null);
+        });
+      });
+
+      // Slots del banquillo: click para elegir / pulsación larga para arrastrar
+      document.querySelectorAll("[data-bench-slot]").forEach(el => {
+        const benchIdx = parseInt(el.getAttribute("data-bench-slot"), 10);
+        const player = state.bench[benchIdx];
+
+        el.addEventListener("pointerdown", (e) => {
+          if (!player) return;
+          dragState.startX = e.clientX;
+          dragState.startY = e.clientY;
+          dragState.timer = setTimeout(() => {
+            dragState.timer = null;
+            startDrag("bench", benchIdx, player, e.clientX, e.clientY);
+          }, 200);
+        });
+
+        el.addEventListener("click", () => {
+          if (dragState.active || player) return;
+          openPickModal(null, benchIdx);
+        });
+      });
+
+      const openColBtn = document.getElementById("btn-open-collection");
+      if (openColBtn) openColBtn.addEventListener("click", () => {
+        state.screen = "collection";
+        render();
+      });
+
+      document.querySelectorAll("[data-open-saved]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openSavedPack(parseInt(btn.getAttribute("data-open-saved"), 10));
+        });
+      });
+
+      document.querySelectorAll("[data-buy-pack]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          buyAndOpenPack(btn.getAttribute("data-buy-pack"));
+        });
+      });
+
+      document.querySelectorAll("[data-sell-opened]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sellOpenedDuplicate(parseInt(btn.getAttribute("data-sell-opened"), 10));
+        });
+      });
+
+      const sellAllOpened = document.getElementById("btn-sell-all-opened");
+      if (sellAllOpened) sellAllOpened.addEventListener("click", sellAllOpenedDuplicates);
+
+      const keepPack = document.getElementById("btn-keep-pack");
+      if (keepPack) keepPack.addEventListener("click", () => {
+        state.openedPackCards = null;
+        render();
+      });
+
+      const colSearch = document.getElementById("input-col-search");
+      if (colSearch) colSearch.addEventListener("input", (e) => {
+        state.collectionSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const nextInput = document.getElementById("input-col-search");
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(pos, pos);
+        }
+      });
+
+      document.querySelectorAll("[data-col-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.collectionFilter = btn.getAttribute("data-col-filter");
+          render();
+        });
+      });
+
+      document.querySelectorAll("[data-sell-col]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          sellCollectionDuplicate(btn.getAttribute("data-sell-col"));
+        });
+      });
+
+      const sellAllCol = document.getElementById("btn-sell-all-col");
+      if (sellAllCol) sellAllCol.addEventListener("click", sellAllCollectionDuplicates);
+
+      const toggleBench = document.getElementById("btn-toggle-bench");
+      if (toggleBench) toggleBench.addEventListener("click", () => {
+        state.benchOpen = !state.benchOpen;
+        render();
+      });
+
+      const closeBench = document.getElementById("btn-close-bench");
+      if (closeBench) closeBench.addEventListener("click", () => {
+        state.benchOpen = false;
+        render();
+      });
+
+      const nextPick = document.getElementById("btn-next-pick");
+      if (nextPick) nextPick.addEventListener("click", () => {
+        const empty = FORMATIONS[state.formation].slots.find(s => !state.squad[s.id]);
+        if (empty) openPickModal(empty.id, null);
+      });
+
+      const backHome = document.getElementById("btn-back-home");
+      if (backHome) backHome.addEventListener("click", () => { state.screen = "home"; render(); });
+
+      const resetDraft = document.getElementById("btn-reset-draft");
+      if (resetDraft) resetDraft.addEventListener("click", () => {
+        state.squad = {};
+        state.bench = [null, null, null, null, null];
+        render();
+      });
+
+      const startTourney = document.getElementById("btn-start-tournament");
+      if (startTourney) startTourney.addEventListener("click", startTournament);
+
+      const simGroup = document.getElementById("btn-sim-group");
+      if (simGroup) simGroup.addEventListener("click", simulateNextMatchday);
+
+      const simKo = document.getElementById("btn-sim-ko");
+      if (simKo) simKo.addEventListener("click", simulateKnockoutRound);
+
+      const newDraft = document.getElementById("btn-new-draft");
+      if (newDraft) newDraft.addEventListener("click", () => {
+        state.squad = {};
+        state.bench = [null, null, null, null, null];
+        state.benchOpen = false;
+        state.screen = "draft";
+        render();
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
