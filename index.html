@@ -3029,6 +3029,28 @@
           PHOTO_CACHE[cacheKey] = `fotos_jugadores/${looseMatch}`;
           return PHOTO_CACHE[cacheKey];
         }
+        // 4. Si no coincide la media exacta en el ZIP, buscar por nombre + club
+        const clubMatch = PHOTOS_INDEX.find(f => {
+          if (typeof f !== "string") return false;
+          const lf = normalizeLoose(f.replace(/\.png$/i, ""));
+          return lf.includes(looseName) && lf.includes(looseClub);
+        });
+        if (clubMatch) {
+          PHOTO_CACHE[cacheKey] = `fotos_jugadores/${clubMatch}`;
+          return PHOTO_CACHE[cacheKey];
+        }
+        // 5. Último recurso: buscar por el nombre completo/apellido (mínimo 4 letras)
+        if (looseName.length >= 4) {
+          const nameOnlyMatch = PHOTOS_INDEX.find(f => {
+            if (typeof f !== "string") return false;
+            const lf = normalizeLoose(f.replace(/\.png$/i, ""));
+            return lf.includes(looseName);
+          });
+          if (nameOnlyMatch) {
+            PHOTO_CACHE[cacheKey] = `fotos_jugadores/${nameOnlyMatch}`;
+            return PHOTO_CACHE[cacheKey];
+          }
+        }
       }
 
       PHOTO_CACHE[cacheKey] = `fotos_jugadores/${exactFile}`;
