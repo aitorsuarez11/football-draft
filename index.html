@@ -2978,6 +2978,14 @@
         .replace(/[^A-Za-z0-9-]/g, "_");
     }
 
+    function normalizeLoose(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    }
+
     function getPlayerPhotoUrl(player) {
       if (!player) return "";
       const cacheKey = `${player.name}|${player.club}|${player.rating}`;
@@ -3004,6 +3012,21 @@
         });
         if (match) {
           PHOTO_CACHE[cacheKey] = `fotos_jugadores/${match}`;
+          return PHOTO_CACHE[cacheKey];
+        }
+        // 3. Búsqueda flexible ignorando tildes, espacios y guiones (para Ødegaard, Koné, Aarón Ochoa, etc.)
+        const looseName = normalizeLoose(player.name);
+        const looseClub = normalizeLoose(player.club);
+        const looseRating = String(player.rating);
+        const looseMatch = PHOTOS_INDEX.find(f => {
+          if (typeof f !== "string") return false;
+          const base = f.replace(/\.png$/i, "");
+          if (!base.endsWith(looseRating)) return false;
+          const lf = normalizeLoose(base);
+          return lf.includes(looseName) && lf.includes(looseClub);
+        });
+        if (looseMatch) {
+          PHOTO_CACHE[cacheKey] = `fotos_jugadores/${looseMatch}`;
           return PHOTO_CACHE[cacheKey];
         }
       }
