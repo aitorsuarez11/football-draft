@@ -2998,6 +2998,7 @@
         const lowerName = namePart.toLowerCase();
         const lowerSuffix = suffix.toLowerCase();
         const match = PHOTOS_INDEX.find(f => {
+          if (typeof f !== "string") return false;
           const lf = f.toLowerCase();
           return lf.endsWith(lowerSuffix) && lf.includes(lowerName);
         });
