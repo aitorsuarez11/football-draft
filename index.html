@@ -3068,7 +3068,11 @@
 
       const gkRows = Array.isArray(data && data.gk) ? data.gk : [];
       gkRows.forEach(row => {
-        const [league, name, club, country, rating, est, par, saq, ref, vel, pos] = row;
+        // Soporta tanto [league, name, "GK", club, country, rating, ...] como [league, name, club, country, rating, ...]
+        const hasPosCol = typeof row[2] === "string" && row[2].toUpperCase() === "GK";
+        const [league, name, club, country, rating, est, par, saq, ref, vel, pos] = hasPosCol
+          ? [row[0], row[1], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11]]
+          : row;
         if (!name || !club) return;
         const player = {
           isGK: true,
