@@ -2923,6 +2923,8 @@
     let CLUB_TO_LEAGUE = {};
     let LALIGA_TEAMS = [];
     let ALL_LEAGUES = [];
+    let PHOTOS_INDEX = [];
+    const PHOTO_CACHE = {};
 
     function shuffle(arr) {
       const a = [...arr];
@@ -2978,9 +2980,35 @@
 
     function getPlayerPhotoUrl(player) {
       if (!player) return "";
+      const cacheKey = `${player.name}|${player.club}|${player.rating}`;
+      if (PHOTO_CACHE[cacheKey]) return PHOTO_CACHE[cacheKey];
+
       const namePart = sanitizeForPhotoFilename(player.name);
       const clubPart = sanitizeForPhotoFilename(player.club);
-      return `fotos_jugadores/${namePart}_${clubPart}_${player.rating}.png`;
+      const suffix = `_${clubPart}_${player.rating}.png`;
+      const exactFile = `${namePart}${suffix}`;
+
+      if (PHOTOS_INDEX.length > 0) {
+        // 1. Coincidencia exacta
+        if (PHOTOS_INDEX.includes(exactFile)) {
+          PHOTO_CACHE[cacheKey] = `fotos_jugadores/${exactFile}`;
+          return PHOTO_CACHE[cacheKey];
+        }
+        // 2. Buscar por apellido/nombre + club + media (ej: Rigg + Sunderland + 74 -> Chris_Rigg_Sunderland_74.png)
+        const lowerName = namePart.toLowerCase();
+        const lowerSuffix = suffix.toLowerCase();
+        const match = PHOTOS_INDEX.find(f => {
+          const lf = f.toLowerCase();
+          return lf.endsWith(lowerSuffix) && lf.includes(lowerName);
+        });
+        if (match) {
+          PHOTO_CACHE[cacheKey] = `fotos_jugadores/${match}`;
+          return PHOTO_CACHE[cacheKey];
+        }
+      }
+
+      PHOTO_CACHE[cacheKey] = `fotos_jugadores/${exactFile}`;
+      return PHOTO_CACHE[cacheKey];
     }
 
     function procesarBaseDeDatos(data) {
@@ -3060,6 +3088,15 @@
     async function iniciarApp() {
       const app = document.getElementById("app");
       app.innerHTML = `<div class="flex-1 flex items-center justify-center p-6 text-sm font-bold text-slate-400">Cargando base de datos...</div>`;
+
+      // Cargar índice opcional de nombres reales de fotos (para casar apellidos con nombre completo)
+      try {
+        const photoRes = await fetch("fotos_index.json");
+        if (photoRes.ok) {
+          const list = await photoRes.json();
+          if (Array.isArray(list)) PHOTOS_INDEX = list;
+        }
+      } catch (_) {}
 
       try {
         const res = await fetch("database.json");
