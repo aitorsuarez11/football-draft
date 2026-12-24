@@ -2971,7 +2971,9 @@
 
     // Genera la ruta exacta coincidiendo con el formato de fotos_jugadores/ (ej: Aar_n_Mart_n_Genoa_74.png)
     function sanitizeForPhotoFilename(str) {
-      return String(str || "").replace(/[^A-Za-z0-9-]/g, "_");
+      return String(str || "")
+        .trim()
+        .replace(/[^A-Za-z0-9-]/g, "_");
     }
 
     function getPlayerPhotoUrl(player) {
