@@ -3095,7 +3095,11 @@
         const photoRes = await fetch("fotos_index.json");
         if (photoRes.ok) {
           const list = await photoRes.json();
-          if (Array.isArray(list)) PHOTOS_INDEX = list;
+          if (Array.isArray(list)) {
+            PHOTOS_INDEX = list
+              .map(item => (typeof item === "string" ? item : (item && (item.Name || item.name || item.value)) || ""))
+              .filter(Boolean);
+          }
         }
       } catch (_) {}
 
