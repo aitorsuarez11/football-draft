@@ -499,7 +499,8 @@
       collectionSearch: "",
       collectionLeague: "Todas",
       collectionTeam: "Todos",
-      collectionFilter: "Todos"
+      collectionFilter: "Todos",
+      collectionOwnedOnly: false
     };
 
     function saveClubData() {
@@ -819,10 +820,13 @@
             style="animation-delay: ${idx * 45}ms"
             class="w-full text-left p-3 rounded-2xl animate-card-deal active:scale-[0.98] transition ${tierClass}"
           >
-            <div class="flex items-center gap-3">
-              <div class="relative w-12 h-12 shrink-0 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center font-black overflow-hidden">
+            <div class="flex items-center gap-2.5">
+              <div class="w-11 h-11 shrink-0 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center font-black">
+                <span class="text-sm text-white leading-none">${p.rating}</span>
+                <span class="text-[8px] text-emerald-300 uppercase mt-0.5">${p.posDisplay}</span>
+              </div>
+              <div class="w-11 h-11 shrink-0 rounded-xl bg-black/30 border border-white/15 overflow-hidden flex items-center justify-center">
                 <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
-                <span class="absolute bottom-0 inset-x-0 bg-black/70 text-[9px] text-emerald-300 text-center uppercase leading-tight">${p.rating} ${p.posDisplay}</span>
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center min-w-0">
@@ -2039,6 +2043,7 @@
       // Filtramos sobre TODOS los jugadores de la base de datos (obtenidos y no obtenidos)
       const filtered = ALL_PLAYERS_LIST
         .filter(player => {
+          if (state.collectionOwnedOnly && (state.collection[player.name] || 0) <= 0) return false;
           if (state.collectionLeague !== "Todas" && getPlayerLeague(player.club) !== state.collectionLeague) return false;
           if (state.collectionTeam !== "Todos" && player.club !== state.collectionTeam) return false;
           if (state.collectionFilter !== "Todos" && getBroadPosition(player) !== state.collectionFilter) return false;
@@ -2084,10 +2089,13 @@
             if (!isOwned) {
               return `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#0d141d] border border-slate-800/80 opacity-45 grayscale transition">
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex items-center gap-2 min-w-0">
                     <div class="w-10 h-10 shrink-0 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 flex flex-col items-center justify-center font-black">
                       <span class="text-sm leading-none">${p.rating}</span>
                       <span class="text-[8px] uppercase">${p.posDisplay}</span>
+                    </div>
+                    <div class="w-10 h-10 shrink-0 rounded-xl border border-slate-700/80 bg-black/30 overflow-hidden flex items-center justify-center">
+                      <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
                     </div>
                     <div class="min-w-0">
                       <div class="text-xs font-extrabold text-slate-300 truncate">${p.name}</div>
@@ -2113,10 +2121,13 @@
 
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${cardGlow}">
-                <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
                   <div class="w-10 h-10 shrink-0 rounded-xl border flex flex-col items-center justify-center font-black ${tierBadge}">
                     <span class="text-sm leading-none">${p.rating}</span>
                     <span class="text-[8px] uppercase">${p.posDisplay}</span>
+                  </div>
+                  <div class="w-10 h-10 shrink-0 rounded-xl border border-white/15 bg-black/30 overflow-hidden flex items-center justify-center">
+                    <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
                   </div>
                   <div class="min-w-0">
                     <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
@@ -2170,8 +2181,18 @@
             />
             <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
               <div class="flex gap-1.5">${filterBtns}</div>
-              ${totalDuplicates > 0 ? `<button id="btn-sell-all-col" class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition">Vender ${totalDuplicates} dup.</button>` : ""}
+              <button
+                id="btn-toggle-owned-only"
+                class="shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-black border transition active:scale-95 ${
+                  state.collectionOwnedOnly
+                    ? "bg-emerald-500 text-slate-950 border-emerald-400"
+                    : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500"
+                }"
+              >
+                ${state.collectionOwnedOnly ? "✓ En propiedad" : "En propiedad"}
+              </button>
             </div>
+            ${totalDuplicates > 0 ? `<button id="btn-sell-all-col" class="w-full py-1.5 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition">Vender ${totalDuplicates} duplicados</button>` : ""}
             <!-- Barra de progreso del equipo / filtro actual -->
             <div class="pt-0.5">
               <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
@@ -2847,6 +2868,12 @@
           state.collectionFilter = btn.getAttribute("data-col-filter");
           render();
         });
+      });
+
+      const toggleOwnedOnlyBtn = document.getElementById("btn-toggle-owned-only");
+      if (toggleOwnedOnlyBtn) toggleOwnedOnlyBtn.addEventListener("click", () => {
+        state.collectionOwnedOnly = !state.collectionOwnedOnly;
+        render();
       });
 
       document.querySelectorAll("[data-sell-col]").forEach(btn => {
