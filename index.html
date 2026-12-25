@@ -2986,6 +2986,11 @@
         .replace(/[^a-z0-9]/g, "");
     }
 
+    // Quita vocales y caracteres especiales para emparejar nombres con tildes rotas (ej: "Hincapié" vs "hincapi_")
+    function normalizeSkeleton(str) {
+      return normalizeLoose(str).replace(/[aeiou]/g, "");
+    }
+
     function getPlayerPhotoUrl(player) {
       if (!player) return "";
       const cacheKey = `${player.name}|${player.club}|${player.rating}`;
@@ -3039,7 +3044,21 @@
           PHOTO_CACHE[cacheKey] = `fotos_jugadores/${clubMatch}`;
           return PHOTO_CACHE[cacheKey];
         }
-        // 5. Último recurso: buscar por el nombre completo/apellido (mínimo 4 letras)
+        // 5. Buscar por esqueleto (sin vocales) + club (empareja "Hincapié" con "hincapi_", "Rúben Dias" con "r_ben_dias", etc.)
+        const skelName = normalizeSkeleton(player.name);
+        const skelClub = normalizeSkeleton(player.club);
+        if (skelName.length >= 3 && skelClub.length >= 2) {
+          const skelMatch = PHOTOS_INDEX.find(f => {
+            if (typeof f !== "string") return false;
+            const sf = normalizeSkeleton(f.replace(/\.png$/i, ""));
+            return sf.includes(skelName) && sf.includes(skelClub);
+          });
+          if (skelMatch) {
+            PHOTO_CACHE[cacheKey] = `fotos_jugadores/${skelMatch}`;
+            return PHOTO_CACHE[cacheKey];
+          }
+        }
+        // 6. Último recurso: buscar por el nombre completo/apellido (mínimo 4 letras)
         if (looseName.length >= 4) {
           const nameOnlyMatch = PHOTOS_INDEX.find(f => {
             if (typeof f !== "string") return false;
