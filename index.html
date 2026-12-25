@@ -500,7 +500,8 @@
       collectionLeague: "Todas",
       collectionTeam: "Todos",
       collectionFilter: "Todos",
-      collectionOwnedOnly: false
+      collectionOwnedOnly: false,
+      collectionLimit: 60
     };
 
     function saveClubData() {
@@ -2063,6 +2064,8 @@
 
       const filteredOwned = filtered.filter(item => item.count > 0).length;
       const progressPct = filtered.length ? Math.round((filteredOwned / filtered.length) * 100) : 0;
+      const visibleItems = filtered.slice(0, state.collectionLimit || 60);
+      const remainingCount = Math.max(0, filtered.length - visibleItems.length);
 
       const leagueOptionsHtml = ["Todas", ...ALL_LEAGUES].map(lg => `
         <option value="${lg}" ${state.collectionLeague === lg ? "selected" : ""}>${lg === "Todas" ? "Todas las ligas" : lg}</option>
@@ -2081,8 +2084,8 @@
         <button data-col-filter="${f}" class="px-3 py-1 rounded-xl text-[11px] font-black border transition ${state.collectionFilter === f ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-slate-800 text-slate-300 border-slate-700"}">${f}</button>
       `).join("");
 
-      const listHtml = filtered.length
-        ? filtered.map(({ player: p, count }) => {
+      const listHtml = visibleItems.length
+        ? visibleItems.map(({ player: p, count }) => {
             const isOwned = count > 0;
             const sellVal = getSellValue(p.rating);
 
@@ -2095,7 +2098,7 @@
                       <span class="text-[8px] uppercase">${p.posDisplay}</span>
                     </div>
                     <div class="w-10 h-10 shrink-0 rounded-xl border border-slate-700/80 bg-black/30 overflow-hidden flex items-center justify-center">
-                      <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                      <img src="${getPlayerPhotoUrl(p)}" loading="lazy" decoding="async" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
                     </div>
                     <div class="min-w-0">
                       <div class="text-xs font-extrabold text-slate-300 truncate">${p.name}</div>
@@ -2127,7 +2130,7 @@
                     <span class="text-[8px] uppercase">${p.posDisplay}</span>
                   </div>
                   <div class="w-10 h-10 shrink-0 rounded-xl border border-white/15 bg-black/30 overflow-hidden flex items-center justify-center">
-                    <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                    <img src="${getPlayerPhotoUrl(p)}" loading="lazy" decoding="async" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
                   </div>
                   <div class="min-w-0">
                     <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
@@ -2141,7 +2144,7 @@
                 }
               </div>
             `;
-          }).join("")
+          }).join("") + (remainingCount > 0 ? `<button id="btn-load-more-col" class="w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-emerald-300 active:scale-[0.98] transition">Cargar más (${remainingCount} restantes)</button>` : "")
         : `<div class="p-6 text-center text-xs text-slate-400 bg-[#131c26]/60 rounded-2xl border border-slate-800">No hay jugadores que coincidan con el filtro.</div>`;
 
       return `
@@ -2807,6 +2810,7 @@
 
       const openColBtn = document.getElementById("btn-open-collection");
       if (openColBtn) openColBtn.addEventListener("click", () => {
+        state.collectionLimit = 60;
         state.screen = "collection";
         render();
       });
@@ -2841,6 +2845,7 @@
       const colSearch = document.getElementById("input-col-search");
       if (colSearch) colSearch.addEventListener("input", (e) => {
         state.collectionSearch = e.target.value;
+        state.collectionLimit = 60;
         const pos = e.target.selectionStart;
         render();
         const nextInput = document.getElementById("input-col-search");
@@ -2854,18 +2859,21 @@
       if (colLeagueSelect) colLeagueSelect.addEventListener("change", (e) => {
         state.collectionLeague = e.target.value;
         state.collectionTeam = "Todos";
+        state.collectionLimit = 60;
         render();
       });
 
       const colTeamSelect = document.getElementById("select-col-team");
       if (colTeamSelect) colTeamSelect.addEventListener("change", (e) => {
         state.collectionTeam = e.target.value;
+        state.collectionLimit = 60;
         render();
       });
 
       document.querySelectorAll("[data-col-filter]").forEach(btn => {
         btn.addEventListener("click", () => {
           state.collectionFilter = btn.getAttribute("data-col-filter");
+          state.collectionLimit = 60;
           render();
         });
       });
@@ -2873,6 +2881,13 @@
       const toggleOwnedOnlyBtn = document.getElementById("btn-toggle-owned-only");
       if (toggleOwnedOnlyBtn) toggleOwnedOnlyBtn.addEventListener("click", () => {
         state.collectionOwnedOnly = !state.collectionOwnedOnly;
+        state.collectionLimit = 60;
+        render();
+      });
+
+      const loadMoreColBtn = document.getElementById("btn-load-more-col");
+      if (loadMoreColBtn) loadMoreColBtn.addEventListener("click", () => {
+        state.collectionLimit = (state.collectionLimit || 60) + 60;
         render();
       });
 
@@ -2933,96 +2948,58 @@
         render();
       });
     }
-
-    // =========================================================================
-    // BASE DE DATOS Y FUNCIONES AUXILIARES
-    // =========================================================================
-    const POS_MAP_ES = {
-      GK: "POR", CB: "DFC", LB: "LI", LWB: "LI", RB: "LD", RWB: "LD",
-      CDM: "MCD", CM: "MC", CAM: "MCO", LM: "MI", RM: "MD",
-      LW: "EI", RW: "ED", ST: "DC", CF: "SD"
+    // Alias personalizados para jugadores cuyo archivo usa nombre completo, apodo distinto o para evitar colisiones (ej: Neuer)
+    const PHOTO_ALIASES = {
+      "neuer": ["manuel_neuer"],
+      "manuel neuer": ["manuel_neuer"],
+      "raphinha": ["raphael_dias_belloli", "raphinha"],
+      "vini jr": ["vinicius_jose_paixao", "vinicius_paixao", "vinicius_jr"],
+      "vinijr": ["vinicius_jose_paixao", "vinicius_paixao", "vinicius_jr"],
+      "vitinha": ["vitor_machado_ferreira", "vitinha"],
+      "vitinha|genoa": ["vitor_manuel_carvalho_oliveira", "vitor_oliveira"],
+      "marquinhos": ["marcos_aoas_correa", "marquinhos"],
+      "eder militao": ["eder_gabriel_militao", "militao"],
+      "rafael leao": ["rafael_alexandre_da_conceicao_leao", "rafael_leao", "leao"],
+      "pedro goncalves": ["pedro_antonio_pereira_goncalves", "pedro_goncalves", "pote"],
+      "nico gonzalez": ["nicolas_ivan_gonzalez", "nicolas_gonzalez", "nico_gonzalez"],
+      "koke": ["jorge_resurreccion", "koke"],
+      "cucho hernandez": ["juan_camilo_hernandez", "cucho"],
+      "igor paixao": ["igor_guilherme_barbosa_da_paixao", "igor_paixao", "paixao"],
+      "milinkovic savic": ["sergej_milinkovic", "vanja_milinkovic", "milinkovic"],
+      "robert sanchez": ["robert_lynch_sanchez", "robert_sanchez"],
+      "alex jimenez": ["alejandro_jimenez", "alex_jimenez"],
+      "pep chavarria": ["josep_maria_chavarria", "chavarria"],
+      "santi comesana": ["santiago_comesana", "comesana"],
+      "sulc": ["pavel_sulc", "sulc"],
+      "savinho": ["savio_moreira", "savio", "savinho"],
+      "clinton mata": ["clinton_muko_mata", "clinton_mata"],
+      "fran garcia": ["francisco_jose_garcia", "fran_garcia"],
+      "javi galan": ["javier_galan", "galan"],
+      "jonny": ["jonathan_castro", "jonny_otto", "jonny"],
+      "luiz junior": ["luiz_lucio_reis_junior", "luiz_junior"],
+      "pepelu": ["jose_luis_garcia_vaya", "pepelu"],
+      "rafa marin": ["rafael_marin", "rafa_marin"],
+      "abner vinicius": ["abner_vinicius", "abner"],
+      "chupe": ["chupe", "carlos_rodriguez"],
+      "daniel braganca": ["daniel_santos_braganca", "braganca"],
+      "javi rodriguez": ["javier_rodriguez", "javi_rodriguez"],
+      "moi gomez": ["moises_gomez", "moi_gomez"],
+      "tiago tomas": ["tiago_barreiros_de_melo_tomas", "tiago_tomas"],
+      "alvaro rodriguez": ["alvaro_daniel_rodriguez", "alvaro_rodriguez"],
+      "costinha": ["joao_pedro_loureiro_da_costa", "costinha"],
+      "javi munoz": ["javier_munoz", "javi_munoz"],
+      "manu sanchez": ["manuel_sanchez_de_la_pena", "manu_sanchez"],
+      "meite": ["soualiho_meite", "aboubakar_meite", "meite"],
+      "morato": ["felipe_rodrigues_da_silva", "morato"],
+      "caleta car": ["duje_caleta", "caleta_car"],
+      "javi hernandez": ["javier_hernandez", "javi_hernandez"],
+      "kike garcia": ["enrique_garcia_martinez", "kike_garcia"],
+      "kike perez": ["enrique_perez_munoz", "kike_perez"],
+      "kike fermenia": ["francisco_femenia", "kiko_femenia", "femenia"],
+      "kiko femenia": ["francisco_femenia", "kiko_femenia", "femenia"],
+      "mama balde": ["mama_samba_balde", "mama_balde"],
+      "peque": ["gerard_fernandez", "peque"]
     };
-
-    let GOALKEEPERS = [];
-    let OUTFIELD_PLAYERS = [];
-    let ALL_PLAYERS_LIST = [];
-    let PLAYERS_BY_NAME = {};
-    let CLUB_TO_LEAGUE = {};
-    let LALIGA_TEAMS = [];
-    let ALL_LEAGUES = [];
-    let PHOTOS_INDEX = [];
-    const PHOTO_CACHE = {};
-
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function getPlayerLeague(clubName) {
-      return CLUB_TO_LEAGUE[clubName] || "Otras";
-    }
-
-    function getBroadPosition(player) {
-      if (!player) return "MED";
-      if (player.isGK) return "POR";
-      const pos = (player.positions && player.positions[0]) || "CM";
-      if (["CB", "LB", "LWB", "RB", "RWB"].includes(pos)) return "DEF";
-      if (["ST", "CF", "LW", "RW"].includes(pos)) return "DEL";
-      return "MED";
-    }
-
-    function getCardTierClass(rating) {
-      if (rating >= 88) return "card-gold card-shine";
-      if (rating >= 82) return "card-emerald card-shine";
-      return "card-silver";
-    }
-
-    function getSellValue(rating) {
-      if (rating >= 90) return 450;
-      if (rating >= 87) return 260;
-      if (rating >= 84) return 150;
-      if (rating >= 80) return 90;
-      if (rating >= 75) return 55;
-      return 30;
-    }
-
-    function shortPlayerName(name) {
-      if (!name) return "";
-      const parts = name.trim().split(/\s+/);
-      if (parts.length === 1) return parts[0].length > 11 ? parts[0].slice(0, 10) + "." : parts[0];
-      const last = parts[parts.length - 1];
-      const prev = parts[parts.length - 2];
-      // Si acaba en sufijo corto (Jr., Sr., II, III...) mostrar también la palabra anterior (ej: "Vini Jr.")
-      if (/^(jr\.?|sr\.?|ii|iii|iv|filho|neto)$/i.test(last)) {
-        const combined = `${prev} ${last}`;
-        return combined.length > 12 ? combined.slice(0, 11) + "." : combined;
-      }
-      return last.length > 11 ? last.slice(0, 10) + "." : last;
-    }
-
-    // Genera la ruta exacta coincidiendo con el formato de fotos_jugadores/ (ej: Aar_n_Mart_n_Genoa_74.png)
-    function sanitizeForPhotoFilename(str) {
-      return String(str || "")
-        .trim()
-        .replace(/[^A-Za-z0-9-]/g, "_");
-    }
-
-    function normalizeLoose(str) {
-      return String(str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-    }
-
-    // Quita vocales y caracteres especiales para emparejar nombres con tildes rotas (ej: "Hincapié" vs "hincapi_")
-    function normalizeSkeleton(str) {
-      return normalizeLoose(str).replace(/[aeiou]/g, "");
-    }
 
     function getPlayerPhotoUrl(player) {
       if (!player) return "";
@@ -3035,6 +3012,45 @@
       const exactFile = `${namePart}${suffix}`;
 
       if (PHOTOS_INDEX.length > 0) {
+        // 0. Alias personalizados (por nombre|club primero, luego por nombre)
+        const normNameKey = String(player.name || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+        const normClubKey = normalizeLoose(player.club);
+        const aliasCandidates =
+          PHOTO_ALIASES[`${normNameKey}|${normClubKey}`] ||
+          PHOTO_ALIASES[normNameKey] ||
+          null;
+        if (aliasCandidates) {
+          const skelClubAlias = normalizeSkeleton(player.club);
+          for (const alias of aliasCandidates) {
+            const looseAlias = normalizeLoose(alias);
+            const aliasWithClub = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = normalizeLoose(f.replace(/\.png$/i, ""));
+              return base.includes(looseAlias) && normalizeSkeleton(base).includes(skelClubAlias);
+            });
+            if (aliasWithClub) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${aliasWithClub}`;
+              return PHOTO_CACHE[cacheKey];
+            }
+          }
+          for (const alias of aliasCandidates) {
+            const looseAlias = normalizeLoose(alias);
+            const aliasAny = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              return normalizeLoose(f.replace(/\.png$/i, "")).includes(looseAlias);
+            });
+            if (aliasAny) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${aliasAny}`;
+              return PHOTO_CACHE[cacheKey];
+            }
+          }
+        }
+
         // 1. Coincidencia exacta
         if (PHOTOS_INDEX.includes(exactFile)) {
           PHOTO_CACHE[cacheKey] = `fotos_jugadores/${exactFile}`;
