@@ -2968,6 +2968,12 @@
       const parts = name.trim().split(/\s+/);
       if (parts.length === 1) return parts[0].length > 11 ? parts[0].slice(0, 10) + "." : parts[0];
       const last = parts[parts.length - 1];
+      const prev = parts[parts.length - 2];
+      // Si acaba en sufijo corto (Jr., Sr., II, III...) mostrar también la palabra anterior (ej: "Vini Jr.")
+      if (/^(jr\.?|sr\.?|ii|iii|iv|filho|neto)$/i.test(last)) {
+        const combined = `${prev} ${last}`;
+        return combined.length > 12 ? combined.slice(0, 11) + "." : combined;
+      }
       return last.length > 11 ? last.slice(0, 10) + "." : last;
     }
 
@@ -3088,6 +3094,39 @@
           if (nameOnlyMatch) {
             PHOTO_CACHE[cacheKey] = `fotos_jugadores/${nameOnlyMatch}`;
             return PHOTO_CACHE[cacheKey];
+          }
+        }
+        // 7. Búsqueda por palabras individuales (nombres compuestos como "Pedro Porro", "Kim Min Jae", "Nico Paz")
+        const tokens = player.name
+          .trim()
+          .split(/\s+/)
+          .map(t => normalizeLoose(t))
+          .filter(t => t.length >= 3);
+        if (tokens.length >= 1) {
+          // 7a. Todas las palabras + club
+          if (skelClub.length >= 2) {
+            const allTokensClub = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = normalizeLoose(f.replace(/\.png$/i, ""));
+              return normalizeSkeleton(base).includes(skelClub) && tokens.every(t => base.includes(t));
+            });
+            if (allTokensClub) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${allTokensClub}`;
+              return PHOTO_CACHE[cacheKey];
+            }
+          }
+          // 7b. Al menos el apellido principal (última palabra >= 4 letras) + club
+          const mainToken = [...tokens].reverse().find(t => t.length >= 4) || tokens[tokens.length - 1];
+          if (mainToken && mainToken.length >= 4 && skelClub.length >= 2) {
+            const mainTokenClub = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = normalizeLoose(f.replace(/\.png$/i, ""));
+              return normalizeSkeleton(base).includes(skelClub) && base.includes(mainToken);
+            });
+            if (mainTokenClub) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${mainTokenClub}`;
+              return PHOTO_CACHE[cacheKey];
+            }
           }
         }
       }
