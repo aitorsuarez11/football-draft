@@ -3025,26 +3025,26 @@
         const looseRating = String(player.rating);
         const looseMatch = PHOTOS_INDEX.find(f => {
           if (typeof f !== "string") return false;
-          const base = f.replace(/\.png$/i, "");
-          if (!base.endsWith(looseRating)) return false;
-          const lf = normalizeLoose(base);
-          return lf.includes(looseName) && lf.includes(looseClub);
+          const base = normalizeLoose(f.replace(/\.png$/i, ""));
+          return base.includes(looseName) && base.includes(looseClub) && base.endsWith(looseRating);
         });
         if (looseMatch) {
           PHOTO_CACHE[cacheKey] = `fotos_jugadores/${looseMatch}`;
           return PHOTO_CACHE[cacheKey];
         }
-        // 4. Si no coincide la media exacta en el ZIP, buscar por nombre + club
-        const clubMatch = PHOTOS_INDEX.find(f => {
-          if (typeof f !== "string") return false;
-          const lf = normalizeLoose(f.replace(/\.png$/i, ""));
-          return lf.includes(looseName) && lf.includes(looseClub);
-        });
-        if (clubMatch) {
-          PHOTO_CACHE[cacheKey] = `fotos_jugadores/${clubMatch}`;
-          return PHOTO_CACHE[cacheKey];
+        // 4. Búsqueda flexible por nombre + club (sin exigir media exacta)
+        if (looseName.length >= 3 && looseClub.length >= 2) {
+          const nameClubMatch = PHOTOS_INDEX.find(f => {
+            if (typeof f !== "string") return false;
+            const base = normalizeLoose(f.replace(/\.png$/i, ""));
+            return base.includes(looseName) && base.includes(looseClub);
+          });
+          if (nameClubMatch) {
+            PHOTO_CACHE[cacheKey] = `fotos_jugadores/${nameClubMatch}`;
+            return PHOTO_CACHE[cacheKey];
+          }
         }
-        // 5. Buscar por esqueleto (sin vocales) + club (empareja "Hincapié" con "hincapi_", "Rúben Dias" con "r_ben_dias", etc.)
+        // 5. Buscar por esqueleto (sin vocales) + club (empareja "Hincapié" con "hincapi_", "Fermín" con "ferm_n", etc.)
         const skelName = normalizeSkeleton(player.name);
         const skelClub = normalizeSkeleton(player.club);
         if (skelName.length >= 3 && skelClub.length >= 2) {
@@ -3057,6 +3057,26 @@
             PHOTO_CACHE[cacheKey] = `fotos_jugadores/${skelMatch}`;
             return PHOTO_CACHE[cacheKey];
           }
+        }
+        // 5b. Comodín para letras rotas por tildes o ñ (ej: "Muñoz" -> "mu.oz", "Fermín" -> "ferm.n")
+        const wildcardPattern = sanitizeForPhotoFilename(player.name)
+          .toLowerCase()
+          .replace(/_/g, ".?")
+          .replace(/[aeioun]/g, ".?");
+        if (wildcardPattern.length >= 3 && skelClub.length >= 2) {
+          try {
+            const rx = new RegExp(wildcardPattern);
+            const wcMatch = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = f.replace(/\.png$/i, "").toLowerCase();
+              const sf = normalizeSkeleton(base);
+              return sf.includes(skelClub) && rx.test(base.replace(/[^a-z0-9]/g, ""));
+            });
+            if (wcMatch) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${wcMatch}`;
+              return PHOTO_CACHE[cacheKey];
+            }
+          } catch (_) {}
         }
         // 6. Último recurso: buscar por el nombre completo/apellido (mínimo 4 letras)
         if (looseName.length >= 4) {
