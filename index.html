@@ -2948,6 +2948,108 @@
         render();
       });
     }
+
+    // =========================================================================
+    // VARIABLES GLOBALES DE BASE DE DATOS Y UTILIDADES
+    // =========================================================================
+    let GOALKEEPERS = [];
+    let OUTFIELD_PLAYERS = [];
+    let ALL_PLAYERS_LIST = [];
+    let PLAYERS_BY_NAME = {};
+    let CLUB_TO_LEAGUE = {};
+    let LALIGA_TEAMS = [];
+    let ALL_LEAGUES = [];
+    let PHOTOS_INDEX = [];
+    const PHOTO_CACHE = {};
+
+    const POS_MAP_ES = {
+      GK: "POR",
+      CB: "DFC",
+      LB: "LI",
+      LWB: "LI",
+      RB: "LD",
+      RWB: "LD",
+      CDM: "MCD",
+      CM: "MC",
+      CAM: "MCO",
+      LM: "MI",
+      RM: "MD",
+      LW: "EI",
+      RW: "ED",
+      CF: "SD",
+      ST: "DC"
+    };
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getBroadPosition(player) {
+      if (!player) return "MED";
+      if (player.isGK) return "POR";
+      const pos = player.positions && player.positions[0] ? player.positions[0] : "CM";
+      if (["CB", "LB", "LWB", "RB", "RWB"].includes(pos)) return "DEF";
+      if (["ST", "CF", "LW", "RW"].includes(pos)) return "DEL";
+      return "MED";
+    }
+
+    function getPlayerLeague(clubName) {
+      return CLUB_TO_LEAGUE[clubName] || "Otra Liga";
+    }
+
+    function getSellValue(rating) {
+      if (rating >= 90) return 500;
+      if (rating >= 86) return 280;
+      if (rating >= 82) return 150;
+      if (rating >= 77) return 80;
+      return 35;
+    }
+
+    function getCardTierClass(rating) {
+      if (rating >= 88) return "card-gold card-shine";
+      if (rating >= 82) return "card-emerald card-shine";
+      return "card-silver";
+    }
+
+    function shortPlayerName(name) {
+      if (!name) return "";
+      const clean = String(name).trim();
+      const lower = clean.toLowerCase();
+      if (lower.includes("vini jr")) return "VINI JR.";
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return clean.toUpperCase();
+      const last = parts[parts.length - 1];
+      if (last.length <= 3 && parts.length >= 2) {
+        return `${parts[parts.length - 2]} ${last}`.toUpperCase();
+      }
+      return last.toUpperCase();
+    }
+
+    function sanitizeForPhotoFilename(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+    }
+
+    function normalizeLoose(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function normalizeSkeleton(str) {
+      return normalizeLoose(str).replace(/[aeiou]/g, "");
+    }
+
     // Alias personalizados para jugadores cuyo archivo usa nombre completo, apodo distinto o para evitar colisiones (ej: Neuer)
     const PHOTO_ALIASES = {
       "neuer": ["manuel_neuer"],
