@@ -3115,9 +3115,19 @@
               return PHOTO_CACHE[cacheKey];
             }
           }
-          // 7b. Al menos el apellido principal (última palabra >= 4 letras) + club
+          // 7b. Apellido principal + inicial del primer nombre + club (ej: "Bernardo Silva" -> "Bernardo_Mota_..._Silva_Real_Madrid")
+          const firstToken = tokens[0];
           const mainToken = [...tokens].reverse().find(t => t.length >= 4) || tokens[tokens.length - 1];
           if (mainToken && mainToken.length >= 4 && skelClub.length >= 2) {
+            const firstAndLastClub = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = normalizeLoose(f.replace(/\.png$/i, ""));
+              return normalizeSkeleton(base).includes(skelClub) && base.includes(mainToken) && base.includes(firstToken.slice(0, 3));
+            });
+            if (firstAndLastClub) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${firstAndLastClub}`;
+              return PHOTO_CACHE[cacheKey];
+            }
             const mainTokenClub = PHOTOS_INDEX.find(f => {
               if (typeof f !== "string") return false;
               const base = normalizeLoose(f.replace(/\.png$/i, ""));
@@ -3125,6 +3135,18 @@
             });
             if (mainTokenClub) {
               PHOTO_CACHE[cacheKey] = `fotos_jugadores/${mainTokenClub}`;
+              return PHOTO_CACHE[cacheKey];
+            }
+          }
+          // 7c. Apellido principal en cualquier parte del índice (sin exigir club por si cambió de equipo)
+          if (mainToken && mainToken.length >= 5) {
+            const firstAndLastAny = PHOTOS_INDEX.find(f => {
+              if (typeof f !== "string") return false;
+              const base = normalizeLoose(f.replace(/\.png$/i, ""));
+              return base.includes(mainToken) && base.includes(firstToken.slice(0, 3));
+            });
+            if (firstAndLastAny) {
+              PHOTO_CACHE[cacheKey] = `fotos_jugadores/${firstAndLastAny}`;
               return PHOTO_CACHE[cacheKey];
             }
           }
