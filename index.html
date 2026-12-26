@@ -794,15 +794,28 @@
             const isHero = p.cardType === "hero";
             const nameCls = isIcon ? "text-slate-950" : "text-white";
             const subCls = isIcon ? "text-amber-900" : isHero ? "text-sky-100" : "text-slate-300";
+            const badgeCls = isIcon ? "text-amber-700" : isHero ? "text-orange-300" : "text-emerald-300";
+            const tagHtml = isIcon
+              ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-600/50 text-amber-800 text-[8px] font-black uppercase">ICONO</span>`
+              : isHero
+              ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-500/30 border border-orange-300/60 text-orange-100 text-[8px] font-black uppercase">HÉROE</span>`
+              : "";
             return `
-              <button data-mysquad-pick="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 w-full text-left p-2.5 rounded-2xl ${getPlayerCardClass(p)}">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} overflow-hidden relative">
-                      <img src="${getPlayerPhotoUrl(p)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
-                      <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] ${isHero ? "text-orange-300" : "text-emerald-300"} text-center font-black">${p.rating}</span>
+              <button data-mysquad-pick="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 w-full text-left p-3 rounded-2xl active:scale-[0.98] transition ${getPlayerCardClass(p)}">
+                <div class="flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-11 h-11 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} flex flex-col items-center justify-center font-black">
+                      <span class="text-sm ${nameCls} leading-none">${p.rating}</span>
+                      <span class="text-[8px] ${badgeCls} uppercase mt-0.5">${p.posDisplay}</span>
                     </div>
-                    <div class="min-w-0"><div class="text-xs font-black ${nameCls} truncate">${p.name}</div><div class="text-[10px] ${subCls} truncate">${p.club}</div></div>
+                    <div class="w-11 h-11 shrink-0 rounded-xl ${isIcon ? "bg-white/70 border border-amber-400/60" : "bg-black/30 border border-white/15"} overflow-hidden flex items-center justify-center">
+                      <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center min-w-0"><span class="text-sm font-black ${nameCls} truncate">${p.name}</span>${tagHtml}</div>
+                      <div class="text-[11px] ${subCls} truncate">${p.club} • ${p.country}</div>
+                      <div class="text-[10px] font-bold ${badgeCls} truncate mt-0.5">${p.league || getPlayerLeague(p.club)}</div>
+                    </div>
                   </div>
                   <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black border ${getChemBadgeStyle(chem)}">${chem}/10</span>
                 </div>
@@ -2394,7 +2407,12 @@
     }
     function shortPlayerName(n) { const parts = String(n || "").trim().split(/\s+/); return parts[parts.length - 1].toUpperCase(); }
     function slugifyPhoto(str) {
-      return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
     }
     function getPlayerPhotoUrl(p) {
       if (!p) return "";
@@ -2419,14 +2437,17 @@
           return url;
         }
 
-        // 2. Coincidencia por tokens del nombre + club (resuelve nombres cortos vs completos)
-        const nameTokens = nameSlug.split("_").filter(t => t.length >= 3);
+        // Comparación por tokens completos (evita confundir "vini" con "vinicius" o "cristiano" con otro jugador)
+        const nameTokens = nameSlug.split("_").filter(t => t.length >= 2);
         const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
+        const tokenize = (s) => slugifyPhoto(s.replace(/\.(png|jpg|jpeg|webp)$/i, "")).split("_").filter(Boolean);
 
+        // 2. Coincidencia exacta de todos los tokens del nombre + algún token del club
         const byNameAndClub = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop().toLowerCase().replace(/\.png$/, "");
-          const hasName = nameTokens.length > 0 && nameTokens.every(t => base.includes(t));
-          const hasClub = clubTokens.length > 0 && clubTokens.some(t => base.includes(t));
+          const base = String(f).split("/").pop();
+          const fileTokens = tokenize(base);
+          const hasName = nameTokens.length > 0 && nameTokens.every(t => fileTokens.includes(t));
+          const hasClub = clubTokens.length > 0 && clubTokens.some(t => fileTokens.includes(t));
           return hasName && hasClub;
         });
         if (byNameAndClub) {
@@ -2435,11 +2456,12 @@
           return url;
         }
 
-        // 3. Si es Icono, buscar por nombre + "_icono"
+        // 3. Si es Icono, exigir que tenga todos los tokens del nombre y la palabra "icono"
         if (p.cardType === "icon") {
           const byIcon = PHOTOS_INDEX.find(f => {
-            const base = String(f).split("/").pop().toLowerCase();
-            return base.includes("icono") && nameTokens.some(t => base.includes(t));
+            const base = String(f).split("/").pop();
+            const fileTokens = tokenize(base);
+            return fileTokens.includes("icono") && nameTokens.length > 0 && nameTokens.every(t => fileTokens.includes(t));
           });
           if (byIcon) {
             const url = byIcon.startsWith("fotos_jugadores/") ? byIcon : `fotos_jugadores/${byIcon}`;
@@ -2448,13 +2470,15 @@
           }
         }
 
-        // 4. Último recurso: contiene el apellido/slug principal
-        const byToken = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop().toLowerCase();
-          return nameTokens.length > 0 && nameTokens.every(t => base.includes(t));
+        // 4. Coincidencia de todos los tokens del nombre (solo si el archivo empieza por el nombre del jugador)
+        const byExactNamePrefix = PHOTOS_INDEX.find(f => {
+          const base = String(f).split("/").pop();
+          const fileSlug = slugifyPhoto(base.replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+          const fileTokens = fileSlug.split("_").filter(Boolean);
+          return fileSlug.startsWith(`${nameSlug}_`) && nameTokens.every(t => fileTokens.includes(t));
         });
-        if (byToken) {
-          const url = byToken.startsWith("fotos_jugadores/") ? byToken : `fotos_jugadores/${byToken}`;
+        if (byExactNamePrefix) {
+          const url = byExactNamePrefix.startsWith("fotos_jugadores/") ? byExactNamePrefix : `fotos_jugadores/${byExactNamePrefix}`;
           PHOTO_CACHE[cacheKey] = url;
           return url;
         }
