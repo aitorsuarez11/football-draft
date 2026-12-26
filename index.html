@@ -2414,6 +2414,14 @@
         .replace(/[^a-z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "");
     }
+    const PHOTO_ALIASES = {
+      cristiano: ["cristiano_ronaldo", "c_ronaldo", "cr7"],
+      messi: ["lionel_messi", "l_messi", "leo_messi"],
+      neymar_jr: ["neymar_jr", "neymar"],
+      neymar: ["neymar_jr", "neymar"],
+      vini_jr: ["vinicius_junior", "vinicius_jr", "vini_jr", "vinicius"],
+      mbappe: ["kylian_mbappe", "k_mbappe", "mbappe"]
+    };
     function getPlayerPhotoUrl(p) {
       if (!p) return "";
       const cacheKey = `${p.name}__${p.club}`;
@@ -2422,6 +2430,7 @@
       const nameSlug = slugifyPhoto(p.name);
       const clubSlug = slugifyPhoto(p.club);
       const expected = `${nameSlug}_${clubSlug}.png`;
+      const makeUrl = (f) => (f.startsWith("fotos_jugadores/") ? f : `fotos_jugadores/${f}`);
 
       if (PHOTOS_INDEX.length > 0) {
         const lowerExpected = expected.toLowerCase();
@@ -2432,55 +2441,75 @@
           return base === lowerExpected;
         });
         if (exact) {
-          const url = exact.startsWith("fotos_jugadores/") ? exact : `fotos_jugadores/${exact}`;
+          const url = makeUrl(exact);
           PHOTO_CACHE[cacheKey] = url;
           return url;
         }
 
-        // Comparación por tokens completos (evita confundir "vini" con "vinicius" o "cristiano" con otro jugador)
-        const nameTokens = nameSlug.split("_").filter(t => t.length >= 2);
-        const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
         const tokenize = (s) => slugifyPhoto(s.replace(/\.(png|jpg|jpeg|webp)$/i, "")).split("_").filter(Boolean);
+        const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
+        const candidateNameSlugs = [nameSlug, ...(PHOTO_ALIASES[nameSlug] || [])];
 
-        // 2. Coincidencia exacta de todos los tokens del nombre + algún token del club
-        const byNameAndClub = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop();
-          const fileTokens = tokenize(base);
-          const hasName = nameTokens.length > 0 && nameTokens.every(t => fileTokens.includes(t));
-          const hasClub = clubTokens.length > 0 && clubTokens.some(t => fileTokens.includes(t));
-          return hasName && hasClub;
-        });
-        if (byNameAndClub) {
-          const url = byNameAndClub.startsWith("fotos_jugadores/") ? byNameAndClub : `fotos_jugadores/${byNameAndClub}`;
-          PHOTO_CACHE[cacheKey] = url;
-          return url;
-        }
-
-        // 3. Si es Icono, exigir que tenga todos los tokens del nombre y la palabra "icono"
-        if (p.cardType === "icon") {
-          const byIcon = PHOTOS_INDEX.find(f => {
+        // 2. Coincidencia por alias/nombre exacto + club
+        for (const cand of candidateNameSlugs) {
+          const candTokens = cand.split("_").filter(t => t.length >= 2);
+          const byNameAndClub = PHOTOS_INDEX.find(f => {
             const base = String(f).split("/").pop();
             const fileTokens = tokenize(base);
-            return fileTokens.includes("icono") && nameTokens.length > 0 && nameTokens.every(t => fileTokens.includes(t));
+            const hasName = candTokens.length > 0 && candTokens.every(t => fileTokens.includes(t));
+            const hasClub = clubTokens.length > 0 && clubTokens.some(t => fileTokens.includes(t));
+            return hasName && hasClub;
           });
-          if (byIcon) {
-            const url = byIcon.startsWith("fotos_jugadores/") ? byIcon : `fotos_jugadores/${byIcon}`;
+          if (byNameAndClub) {
+            const url = makeUrl(byNameAndClub);
             PHOTO_CACHE[cacheKey] = url;
             return url;
           }
         }
 
-        // 4. Coincidencia de todos los tokens del nombre (solo si el archivo empieza por el nombre del jugador)
-        const byExactNamePrefix = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop();
-          const fileSlug = slugifyPhoto(base.replace(/\.(png|jpg|jpeg|webp)$/i, ""));
-          const fileTokens = fileSlug.split("_").filter(Boolean);
-          return fileSlug.startsWith(`${nameSlug}_`) && nameTokens.every(t => fileTokens.includes(t));
-        });
-        if (byExactNamePrefix) {
-          const url = byExactNamePrefix.startsWith("fotos_jugadores/") ? byExactNamePrefix : `fotos_jugadores/${byExactNamePrefix}`;
-          PHOTO_CACHE[cacheKey] = url;
-          return url;
+        // 3. Si es Icono, exigir que tenga la palabra "icono" y coincida con alguno de los alias/nombre
+        if (p.cardType === "icon") {
+          for (const cand of candidateNameSlugs) {
+            const candTokens = cand.split("_").filter(t => t.length >= 2);
+            const byIcon = PHOTOS_INDEX.find(f => {
+              const base = String(f).split("/").pop();
+              const fileTokens = tokenize(base);
+              return fileTokens.includes("icono") && candTokens.length > 0 && candTokens.every(t => fileTokens.includes(t));
+            });
+            if (byIcon) {
+              const url = makeUrl(byIcon);
+              PHOTO_CACHE[cacheKey] = url;
+              return url;
+            }
+          }
+        }
+
+        // 4. Coincidencia por prefijo de alias/nombre o todos los tokens del nombre (evitando confundir "cristiano" sin "ronaldo")
+        for (const cand of candidateNameSlugs) {
+          const candTokens = cand.split("_").filter(t => t.length >= 2);
+          const byPrefix = PHOTOS_INDEX.find(f => {
+            const base = String(f).split("/").pop();
+            const fileSlug = slugifyPhoto(base.replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+            return fileSlug === cand || fileSlug.startsWith(`${cand}_`);
+          });
+          if (byPrefix) {
+            const url = makeUrl(byPrefix);
+            PHOTO_CACHE[cacheKey] = url;
+            return url;
+          }
+          // Evitar falsos positivos para nombres de 1 solo token muy comunes (como "cristiano")
+          if (candTokens.length >= 2 || cand === "mbappe" || cand === "neymar") {
+            const byTokens = PHOTOS_INDEX.find(f => {
+              const base = String(f).split("/").pop();
+              const fileTokens = tokenize(base);
+              return candTokens.every(t => fileTokens.includes(t));
+            });
+            if (byTokens) {
+              const url = makeUrl(byTokens);
+              PHOTO_CACHE[cacheKey] = url;
+              return url;
+            }
+          }
         }
       }
 
