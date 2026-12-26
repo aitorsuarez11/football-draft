@@ -2448,10 +2448,13 @@
       const makeUrl = (f) => (f.startsWith("fotos_jugadores/") ? f : `fotos_jugadores/${f}`);
 
       if (PHOTOS_INDEX.length > 0) {
+        const nameTokens = nameSlug.split("_").filter(Boolean);
+        const clubTokens = clubSlug.split("_").filter(Boolean).filter(t => !["fc", "cf", "ac", "sc", "cd", "ud", "rc", "rcd", "sv", "tsg", "vfb", "vfl", "fsv", "rb", "as", "us", "ss", "ssc", "de", "la", "el", "del"].includes(t));
+
         // 1. Coincidencia exacta: nombre_equipo.png
         const exact = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, "");
-          return slugifyPhoto(base) === `${nameSlug}_${clubSlug}`;
+          const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+          return base === `${nameSlug}_${clubSlug}`;
         });
         if (exact) {
           const url = makeUrl(exact);
@@ -2459,7 +2462,7 @@
           return url;
         }
 
-        // 2. Coincidencia exacta por apellido/apodo + equipo (ej: odegaard -> martin_odegaard_arsenal.png)
+        // 2. Coincidencia por sufijo exacto: ..._apodo_equipo.png (ej: martin_odegaard_arsenal.png)
         const suffixMatch = PHOTOS_INDEX.find(f => {
           const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
           return base.endsWith(`_${nameSlug}_${clubSlug}`);
@@ -2468,6 +2471,34 @@
           const url = makeUrl(suffixMatch);
           PHOTO_CACHE[cacheKey] = url;
           return url;
+        }
+
+        // 3. Coincidencia estricta por tokens de nombre + al menos un token clave del club
+        const tokenClubMatch = PHOTOS_INDEX.find(f => {
+          const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+          const fTokens = base.split("_").filter(Boolean);
+          const hasAllName = nameTokens.length > 0 && nameTokens.every(t => fTokens.includes(t));
+          const hasClub = clubTokens.length === 0 || clubTokens.some(t => fTokens.includes(t));
+          return hasAllName && hasClub;
+        });
+        if (tokenClubMatch) {
+          const url = makeUrl(tokenClubMatch);
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
+        }
+
+        // 4. Si el nombre completo tiene 2+ palabras y hay una única coincidencia exacta de todos sus tokens
+        if (nameTokens.length >= 2) {
+          const allNameMatches = PHOTOS_INDEX.filter(f => {
+            const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+            const fTokens = base.split("_").filter(Boolean);
+            return nameTokens.every(t => fTokens.includes(t));
+          });
+          if (allNameMatches.length === 1) {
+            const url = makeUrl(allNameMatches[0]);
+            PHOTO_CACHE[cacheKey] = url;
+            return url;
+          }
         }
       }
 
