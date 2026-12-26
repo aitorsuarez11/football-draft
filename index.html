@@ -2405,7 +2405,16 @@
       if (p && p.cardType === "hero") return "card-hero card-shine";
       return getCardTierClass(p ? p.rating : 70);
     }
-    function shortPlayerName(n) { const parts = String(n || "").trim().split(/\s+/); return parts[parts.length - 1].toUpperCase(); }
+    function shortPlayerName(n) {
+      const parts = String(n || "").trim().split(/\s+/).filter(Boolean);
+      if (parts.length <= 1) return (parts[0] || "").toUpperCase();
+      const last = parts[parts.length - 1].toLowerCase().replace(/\./g, "");
+      const suffixes = ["jr", "sr", "ii", "iii", "iv", "filho", "neto"];
+      if (suffixes.includes(last) && parts.length >= 2) {
+        return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`.toUpperCase();
+      }
+      return parts[parts.length - 1].toUpperCase();
+    }
     function slugifyPhoto(str) {
       return String(str || "")
         .normalize("NFD")
@@ -2414,14 +2423,6 @@
         .replace(/[^a-z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "");
     }
-    const PHOTO_ALIASES = {
-      cristiano: ["cristiano_ronaldo", "c_ronaldo", "cr7"],
-      messi: ["lionel_messi", "l_messi", "leo_messi"],
-      neymar_jr: ["neymar_jr", "neymar"],
-      neymar: ["neymar_jr", "neymar"],
-      vini_jr: ["vinicius_junior", "vinicius_jr", "vini_jr", "vinicius"],
-      mbappe: ["kylian_mbappe", "k_mbappe", "mbappe"]
-    };
     function getPlayerPhotoUrl(p) {
       if (!p) return "";
       const cacheKey = `${p.name}__${p.club}`;
@@ -2433,12 +2434,10 @@
       const makeUrl = (f) => (f.startsWith("fotos_jugadores/") ? f : `fotos_jugadores/${f}`);
 
       if (PHOTOS_INDEX.length > 0) {
-        const lowerExpected = expected.toLowerCase();
-
-        // 1. Coincidencia exacta
+        // 1. Coincidencia exacta nombre_club.ext
         const exact = PHOTOS_INDEX.find(f => {
-          const base = String(f).split("/").pop().toLowerCase();
-          return base === lowerExpected;
+          const base = String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, "");
+          return slugifyPhoto(base) === `${nameSlug}_${clubSlug}`;
         });
         if (exact) {
           const url = makeUrl(exact);
@@ -2446,69 +2445,44 @@
           return url;
         }
 
-        const tokenize = (s) => slugifyPhoto(s.replace(/\.(png|jpg|jpeg|webp)$/i, "")).split("_").filter(Boolean);
-        const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
-        const candidateNameSlugs = [nameSlug, ...(PHOTO_ALIASES[nameSlug] || [])];
+        // 2. Coincidencia exacta de nombre al inicio del archivo (ej: messi_... o mbappe_...)
+        const exactPrefixMatches = PHOTOS_INDEX.filter(f => {
+          const base = String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, "");
+          const fileSlug = slugifyPhoto(base);
+          return fileSlug === nameSlug || fileSlug.startsWith(`${nameSlug}_`);
+        });
 
-        // 2. Coincidencia por alias/nombre exacto + club
-        for (const cand of candidateNameSlugs) {
-          const candTokens = cand.split("_").filter(t => t.length >= 2);
-          const byNameAndClub = PHOTOS_INDEX.find(f => {
-            const base = String(f).split("/").pop();
-            const fileTokens = tokenize(base);
-            const hasName = candTokens.length > 0 && candTokens.every(t => fileTokens.includes(t));
-            const hasClub = clubTokens.length > 0 && clubTokens.some(t => fileTokens.includes(t));
-            return hasName && hasClub;
+        if (exactPrefixMatches.length > 0) {
+          // Si hay varios con el mismo nombre, elegir el que coincida con el club o con "icono"
+          const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
+          const bestClubMatch = exactPrefixMatches.find(f => {
+            const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+            if (p.cardType === "icon" && base.includes("icono")) return true;
+            return clubTokens.length > 0 && clubTokens.some(t => base.split("_").includes(t));
           });
-          if (byNameAndClub) {
-            const url = makeUrl(byNameAndClub);
-            PHOTO_CACHE[cacheKey] = url;
-            return url;
-          }
+          const url = makeUrl(bestClubMatch || exactPrefixMatches[0]);
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
         }
 
-        // 3. Si es Icono, exigir que tenga la palabra "icono" y coincida con alguno de los alias/nombre
-        if (p.cardType === "icon") {
-          for (const cand of candidateNameSlugs) {
-            const candTokens = cand.split("_").filter(t => t.length >= 2);
-            const byIcon = PHOTOS_INDEX.find(f => {
-              const base = String(f).split("/").pop();
-              const fileTokens = tokenize(base);
-              return fileTokens.includes("icono") && candTokens.length > 0 && candTokens.every(t => fileTokens.includes(t));
-            });
-            if (byIcon) {
-              const url = makeUrl(byIcon);
-              PHOTO_CACHE[cacheKey] = url;
-              return url;
-            }
-          }
-        }
-
-        // 4. Coincidencia por prefijo de alias/nombre o todos los tokens del nombre (evitando confundir "cristiano" sin "ronaldo")
-        for (const cand of candidateNameSlugs) {
-          const candTokens = cand.split("_").filter(t => t.length >= 2);
-          const byPrefix = PHOTOS_INDEX.find(f => {
-            const base = String(f).split("/").pop();
-            const fileSlug = slugifyPhoto(base.replace(/\.(png|jpg|jpeg|webp)$/i, ""));
-            return fileSlug === cand || fileSlug.startsWith(`${cand}_`);
+        // 3. Si es nombre compuesto (ej: "vini jr", "roberto carlos"), exigir que TODOS sus tokens estén en el archivo
+        const nameTokens = nameSlug.split("_").filter(t => t.length >= 2);
+        if (nameTokens.length >= 2) {
+          const allTokensMatches = PHOTOS_INDEX.filter(f => {
+            const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+            const fileTokens = base.split("_").filter(Boolean);
+            return nameTokens.every(t => fileTokens.includes(t));
           });
-          if (byPrefix) {
-            const url = makeUrl(byPrefix);
+          if (allTokensMatches.length > 0) {
+            const clubTokens = clubSlug.split("_").filter(t => t.length >= 3);
+            const bestMatch = allTokensMatches.find(f => {
+              const base = slugifyPhoto(String(f).split("/").pop().replace(/\.(png|jpg|jpeg|webp)$/i, ""));
+              if (p.cardType === "icon" && base.includes("icono")) return true;
+              return clubTokens.length > 0 && clubTokens.some(t => base.split("_").includes(t));
+            });
+            const url = makeUrl(bestMatch || allTokensMatches[0]);
             PHOTO_CACHE[cacheKey] = url;
             return url;
-          }
-          // Evitar falsos positivos para nombres de 1 solo token muy comunes (como "cristiano")
-          if (candTokens.length >= 2 || cand === "mbappe" || cand === "neymar") {
-            const byTokens = PHOTOS_INDEX.find(f => {
-              const base = String(f).split("/").pop();
-              const fileTokens = tokenize(base);
-              return candTokens.every(t => fileTokens.includes(t));
-            });
-            if (byTokens) {
-              const url = makeUrl(byTokens);
-              PHOTO_CACHE[cacheKey] = url;
-              return url;
-            }
           }
         }
       }
