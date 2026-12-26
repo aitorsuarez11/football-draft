@@ -2364,56 +2364,23 @@
     let GOALKEEPERS = [], OUTFIELD_PLAYERS = [], ALL_PLAYERS_LIST = [], PLAYERS_BY_NAME = {}, CLUB_TO_LEAGUE = {}, LALIGA_TEAMS = [], ALL_LEAGUES = [], PHOTOS_INDEX = [];
     const PHOTO_CACHE = {};
     const POS_MAP_ES = { GK: "POR", CB: "DFC", LB: "LI", LWB: "LI", RB: "LD", RWB: "LD", CDM: "MCD", CM: "MC", CAM: "MCO", LM: "MI", RM: "MD", LW: "EI", RW: "ED", CF: "SD", ST: "DC" };
-    const LEGENDS_RAW = {
-      gk: [
-        ["Iconos", "Casillas", "Real Madrid", "España", 93, 92, 91, 84, 95, 65, 92],
-        ["Iconos", "Buffon", "Juventus", "Italia", 94, 92, 93, 82, 93, 55, 95],
-        ["Iconos", "Yashin", "Icono", "Rusia", 95, 95, 92, 86, 96, 62, 95]
-      ],
-      field: [
-        ["Iconos", "Pelé", "CAM,ST", "Icono", "Brasil", 96, 95, 96, 93, 96, 60, 76],
-        ["Iconos", "Maradona", "CAM,CF", "Icono", "Argentina", 96, 92, 93, 92, 97, 42, 76],
-        ["Iconos", "Cruyff", "CF,CAM", "Icono", "Países Bajos", 94, 91, 92, 91, 94, 42, 73],
-        ["Iconos", "Zidane", "CAM,CM", "Icono", "Francia", 94, 85, 92, 96, 95, 75, 86],
-        ["Iconos", "Ronaldo", "ST", "Icono", "Brasil", 95, 97, 95, 81, 95, 45, 76],
-        ["Iconos", "Ronaldinho", "LW,CAM", "Icono", "Brasil", 94, 92, 90, 91, 96, 38, 81],
-        ["Iconos", "Maldini", "CB,LB", "Icono", "Italia", 94, 86, 56, 75, 69, 96, 83],
-        ["Iconos", "Roberto Carlos", "LB", "Icono", "Brasil", 91, 92, 83, 81, 81, 84, 85],
-        ["Iconos", "Xavi", "CM", "Icono", "España", 91, 79, 76, 95, 92, 72, 70],
-        ["Iconos", "Iniesta", "CM,CAM", "Icono", "España", 92, 82, 78, 93, 95, 64, 68],
-        ["Iconos", "Cafu", "RB", "Icono", "Brasil", 91, 91, 66, 83, 84, 89, 86]
-      ]
-    };
-    const HEROES_RAW = {
-      gk: [],
-      field: [
-        ["LALIGA EA SPORTS", "Forlán", "ST", "Héroes", "Uruguay", 88, 86, 90, 82, 85, 48, 82],
-        ["LALIGA EA SPORTS", "Guti", "CM,CAM", "Héroes", "España", 87, 78, 82, 91, 88, 66, 70],
-        ["LALIGA EA SPORTS", "Capdevila", "LB", "Héroes", "España", 86, 84, 72, 80, 79, 85, 84],
-        ["Premier League", "Yaya Touré", "CM,CDM", "Héroes", "Costa de Marfil", 89, 82, 85, 87, 84, 84, 92],
-        ["Premier League", "Kompany", "CB", "Héroes", "Bélgica", 88, 79, 55, 72, 70, 89, 90],
-        ["Premier League", "Hazard", "LW,CAM", "Héroes", "Bélgica", 89, 91, 84, 86, 93, 36, 68],
-        ["Bundesliga", "Gómez", "ST", "Héroes", "Alemania", 87, 80, 89, 72, 78, 42, 87],
-        ["Bundesliga", "Zé Roberto", "CM,LM", "Héroes", "Brasil", 87, 86, 76, 84, 88, 79, 80],
-        ["Serie A", "Di Natale", "ST,LW", "Héroes", "Italia", 88, 89, 90, 82, 89, 38, 66],
-        ["Serie A", "Marchisio", "CM", "Héroes", "Italia", 87, 80, 82, 86, 85, 81, 82],
-        ["Ligue 1", "Ginola", "LW,LM", "Héroes", "Francia", 89, 88, 88, 86, 91, 56, 84]
-      ]
-    };
 
-    const LEGEND_GOALKEEPERS = LEGENDS_RAW.gk.map(([league, name, club, country, rating, est, par, saq, ref, vel, pos]) => ({
-      isGK: true, cardType: "icon", league: "Iconos", name, club: "Icono", country, rating, positions: ["GK"], posDisplay: "POR", est, par, saq, ref, vel, pos
-    }));
-    const LEGEND_OUTFIELD = LEGENDS_RAW.field.map(([league, name, posRaw, club, country, rating, vel, tir, pas, reg, def, fis]) => {
-      const positions = String(posRaw).split(",").map(x => x.trim().toUpperCase());
-      return { isGK: false, cardType: "icon", league: "Iconos", name, club: "Icono", country, rating, positions, posDisplay: POS_MAP_ES[positions[0]] || positions[0], vel, tir, pas, reg, def, fis };
-    });
-    const LEGENDS_LIST = [...LEGEND_GOALKEEPERS, ...LEGEND_OUTFIELD];
+    function normalizeLeagueName(league) {
+      const l = String(league || "").trim();
+      if (!l) return "Otra Liga";
+      if (l.toLowerCase() === "serie a") return "Serie A Enilive";
+      if (l.toLowerCase() === "ligue 1") return "Ligue 1 McDonald's";
+      if (l.toLowerCase() === "icono" || l.toLowerCase() === "iconos") return "Iconos";
+      return l;
+    }
 
-    const HERO_OUTFIELD = HEROES_RAW.field.map(([league, name, posRaw, club, country, rating, vel, tir, pas, reg, def, fis]) => {
-      const positions = String(posRaw).split(",").map(x => x.trim().toUpperCase());
-      return { isGK: false, cardType: "hero", league, name, club: "Héroes", country, rating, positions, posDisplay: POS_MAP_ES[positions[0]] || positions[0], vel, tir, pas, reg, def, fis };
-    });
+    function detectCardType(league, club) {
+      const l = String(league || "").trim().toLowerCase();
+      const c = String(club || "").trim().toLowerCase();
+      if (l === "iconos" || l === "icono" || c === "icono" || c === "iconos") return "icon";
+      if (c === "héroes" || c === "heroes" || c === "héroe" || c === "heroe") return "hero";
+      return "normal";
+    }
 
     function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
     function getBroadPosition(p) { if (!p) return "MED"; if (p.isGK) return "POR"; const pos = p.positions[0]; if (["CB", "LB", "LWB", "RB", "RWB"].includes(pos)) return "DEF"; if (["ST", "CF", "LW", "RW"].includes(pos)) return "DEL"; return "MED"; }
@@ -2426,37 +2393,82 @@
       return getCardTierClass(p ? p.rating : 70);
     }
     function shortPlayerName(n) { const parts = String(n || "").trim().split(/\s+/); return parts[parts.length - 1].toUpperCase(); }
+    function slugifyPhoto(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    }
     function getPlayerPhotoUrl(p) {
       if (!p) return "";
-      const slug = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-      return `fotos_jugadores/${slug(p.name)}_${slug(p.club)}.png`;
+      const cacheKey = `${p.name}__${p.club}`;
+      if (PHOTO_CACHE[cacheKey]) return PHOTO_CACHE[cacheKey];
+
+      const nameSlug = slugifyPhoto(p.name);
+      const clubSlug = slugifyPhoto(p.club);
+      const expected = `${nameSlug}_${clubSlug}.png`;
+
+      if (PHOTOS_INDEX.length > 0) {
+        const lowerExpected = expected.toLowerCase();
+        const exact = PHOTOS_INDEX.find(f => String(f).toLowerCase() === lowerExpected || String(f).toLowerCase().endsWith("/" + lowerExpected));
+        if (exact) {
+          const url = exact.startsWith("fotos_jugadores/") ? exact : `fotos_jugadores/${exact}`;
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
+        }
+        const byName = PHOTOS_INDEX.find(f => {
+          const base = String(f).split("/").pop().toLowerCase();
+          return nameSlug && base.startsWith(nameSlug + "_");
+        });
+        if (byName) {
+          const url = byName.startsWith("fotos_jugadores/") ? byName : `fotos_jugadores/${byName}`;
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
+        }
+      }
+
+      const fallback = `fotos_jugadores/${expected}`;
+      PHOTO_CACHE[cacheKey] = fallback;
+      return fallback;
     }
 
-    function procesarBaseDeDatos(data) {
-      GOALKEEPERS = []; OUTFIELD_PLAYERS = []; ALL_PLAYERS_LIST = []; PLAYERS_BY_NAME = {}; CLUB_TO_LEAGUE = {};
-      const clubs = new Set(), leagues = new Set();
-      (data.gk || []).forEach(r => {
-        const hasPos = typeof r[2] === "string" && r[2].toUpperCase() === "GK";
-        const [league, name, club, country, rating, est, par, saq, ref, vel, pos] = hasPos ? [r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]] : r;
-        const p = { isGK: true, cardType: "normal", league, name, club, country, rating: Number(rating) || 70, positions: ["GK"], posDisplay: "POR", est, par, saq, ref, vel, pos };
-        GOALKEEPERS.push(p); ALL_PLAYERS_LIST.push(p); PLAYERS_BY_NAME[name] = p; CLUB_TO_LEAGUE[club] = league; clubs.add(club); if (league) leagues.add(league);
-      });
-      (data.field || []).forEach(r => {
-        const [league, name, posRaw, club, country, rating, vel, tir, pas, reg, def, fis] = r;
-        const positions = String(posRaw || "CM").split(/[,/|]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
-        const p = { isGK: false, cardType: "normal", league, name, club, country, rating: Number(rating) || 70, positions, posDisplay: POS_MAP_ES[positions[0]] || positions[0], vel, tir, pas, reg, def, fis };
-        OUTFIELD_PLAYERS.push(p); ALL_PLAYERS_LIST.push(p); PLAYERS_BY_NAME[name] = p; CLUB_TO_LEAGUE[club] = league; clubs.add(club); if (league) leagues.add(league);
-      });
-      // Añadir Iconos (solo Draft y Mis Jugadores, no sobres)
-      LEGENDS_LIST.forEach(p => {
+    function addPlayerList(list, isGKList) {
+      (list || []).forEach(r => {
+        if (!Array.isArray(r) || r.length < 6) return;
+        let p;
+        if (isGKList) {
+          const hasPos = typeof r[2] === "string" && r[2].toUpperCase() === "GK";
+          const [rawLeague, name, club, country, rating, est, par, saq, ref, vel, pos] = hasPos
+            ? [r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]]
+            : r;
+          const league = normalizeLeagueName(rawLeague);
+          const cardType = detectCardType(league, club);
+          p = { isGK: true, cardType, league: cardType === "icon" ? "Iconos" : league, name, club: cardType === "icon" ? "Icono" : club, country, rating: Number(rating) || 70, positions: ["GK"], posDisplay: "POR", est, par, saq, ref, vel, pos };
+        } else {
+          const [rawLeague, name, posRaw, club, country, rating, vel, tir, pas, reg, def, fis] = r;
+          const league = normalizeLeagueName(rawLeague);
+          const cardType = detectCardType(league, club);
+          const positions = String(posRaw || "CM").split(/[,/|]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+          p = { isGK: false, cardType, league: cardType === "icon" ? "Iconos" : league, name, club: cardType === "icon" ? "Icono" : club, country, rating: Number(rating) || 70, positions, posDisplay: POS_MAP_ES[positions[0]] || positions[0], vel, tir, pas, reg, def, fis };
+        }
+        if (PLAYERS_BY_NAME[p.name]) return;
         if (p.isGK) GOALKEEPERS.push(p); else OUTFIELD_PLAYERS.push(p);
-        ALL_PLAYERS_LIST.push(p); PLAYERS_BY_NAME[p.name] = p;
-        CLUB_TO_LEAGUE[p.club] = "Iconos"; clubs.add(p.club); leagues.add("Iconos");
+        ALL_PLAYERS_LIST.push(p);
+        PLAYERS_BY_NAME[p.name] = p;
+        CLUB_TO_LEAGUE[p.club] = p.league;
       });
-      // Añadir Héroes (en Draft, sobres y Mis Jugadores dentro de su liga)
-      HERO_OUTFIELD.forEach(p => {
-        OUTFIELD_PLAYERS.push(p); ALL_PLAYERS_LIST.push(p); PLAYERS_BY_NAME[p.name] = p;
-        CLUB_TO_LEAGUE[p.club] = p.league; clubs.add(p.club); if (p.league) leagues.add(p.league);
+    }
+
+    function procesarBaseDeDatos(data, heroesData = null) {
+      GOALKEEPERS = []; OUTFIELD_PLAYERS = []; ALL_PLAYERS_LIST = []; PLAYERS_BY_NAME = {}; CLUB_TO_LEAGUE = {};
+      addPlayerList(data && data.gk, true);
+      addPlayerList(data && data.field, false);
+      if (heroesData) {
+        addPlayerList(heroesData.gk, true);
+        addPlayerList(heroesData.field, false);
+      }
+      const clubs = new Set();
+      const leagues = new Set();
+      ALL_PLAYERS_LIST.forEach(p => {
+        if (p.club) clubs.add(p.club);
+        if (p.league) leagues.add(p.league);
       });
       LALIGA_TEAMS = Array.from(clubs);
       ALL_LEAGUES = Array.from(leagues).sort((a, b) => a.localeCompare(b, "es"));
@@ -2464,41 +2476,30 @@
 
     async function iniciarApp() {
       try {
+        const idxRes = await fetch("fotos_index.json");
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          if (Array.isArray(idxData)) PHOTOS_INDEX = idxData;
+          else if (idxData && Array.isArray(idxData.files)) PHOTOS_INDEX = idxData.files;
+          else if (idxData && Array.isArray(idxData.fotos)) PHOTOS_INDEX = idxData.fotos;
+        }
+      } catch (_) {}
+
+      let dbData = null;
+      let heroesData = null;
+      try {
         const res = await fetch("database.json");
-        if (!res.ok) throw new Error();
-        procesarBaseDeDatos(await res.json());
-      } catch (_) {
-        procesarBaseDeDatos({
-          gk: [
-            ["LALIGA EA SPORTS", "Courtois", "Real Madrid", "Bélgica", 89, 85, 89, 76, 90, 46, 88],
-            ["LALIGA EA SPORTS", "Oblak", "Atlético de Madrid", "Eslovenia", 88, 86, 90, 78, 87, 45, 87],
-            ["LALIGA EA SPORTS", "Ter Stegen", "FC Barcelona", "Alemania", 87, 84, 85, 88, 89, 43, 86],
-            ["LALIGA EA SPORTS", "Unai Simón", "Athletic Club", "España", 84, 83, 82, 79, 85, 50, 82],
-            ["Premier League", "Alisson", "Liverpool", "Brasil", 89, 86, 85, 85, 89, 56, 90]
-          ],
-          field: [
-            ["LALIGA EA SPORTS", "Mbappé", "ST", "Real Madrid", "Francia", 91, 97, 90, 80, 92, 36, 78],
-            ["LALIGA EA SPORTS", "Vini Jr.", "LW", "Real Madrid", "Brasil", 90, 95, 84, 81, 91, 29, 69],
-            ["LALIGA EA SPORTS", "Bellingham", "CAM", "Real Madrid", "Inglaterra", 90, 80, 87, 83, 88, 78, 83],
-            ["LALIGA EA SPORTS", "Valverde", "CM", "Real Madrid", "Uruguay", 88, 88, 82, 84, 84, 80, 85],
-            ["LALIGA EA SPORTS", "Rüdiger", "CB", "Real Madrid", "Alemania", 88, 82, 55, 73, 70, 86, 86],
-            ["LALIGA EA SPORTS", "Carvajal", "RB", "Real Madrid", "España", 86, 81, 58, 78, 81, 82, 80],
-            ["LALIGA EA SPORTS", "Lamine Yamal", "RW", "FC Barcelona", "España", 86, 85, 80, 82, 89, 25, 55],
-            ["LALIGA EA SPORTS", "Pedri", "CM", "FC Barcelona", "España", 87, 79, 72, 86, 88, 70, 72],
-            ["LALIGA EA SPORTS", "Lewandowski", "ST", "FC Barcelona", "Polonia", 88, 75, 88, 79, 86, 44, 84],
-            ["LALIGA EA SPORTS", "Cubarsí", "CB", "FC Barcelona", "España", 82, 74, 42, 78, 74, 83, 76],
-            ["LALIGA EA SPORTS", "Balde", "LB", "FC Barcelona", "España", 82, 91, 52, 74, 79, 76, 73],
-            ["LALIGA EA SPORTS", "Griezmann", "ST", "Atlético de Madrid", "Francia", 88, 80, 88, 87, 88, 59, 75],
-            ["LALIGA EA SPORTS", "Julián Álvarez", "ST", "Atlético de Madrid", "Argentina", 86, 85, 85, 80, 86, 56, 76],
-            ["LALIGA EA SPORTS", "Nico Williams", "LW", "Athletic Club", "España", 85, 94, 76, 79, 86, 35, 65],
-            ["Premier League", "Haaland", "ST", "Manchester City", "Noruega", 91, 88, 92, 70, 81, 45, 88],
-            ["Premier League", "Rodri", "CDM", "Manchester City", "España", 91, 66, 80, 86, 84, 87, 85],
-            ["Premier League", "Saliba", "CB", "Arsenal", "Francia", 87, 82, 39, 70, 74, 87, 83],
-            ["Premier League", "Cucurella", "LB", "Chelsea", "España", 82, 80, 56, 76, 79, 80, 78],
-            ["Bundesliga", "Musiala", "CAM", "FC Bayern München", "Alemania", 88, 83, 82, 80, 91, 63, 66],
-            ["Bundesliga", "Kimmich", "RB", "FC Bayern München", "Alemania", 87, 72, 74, 88, 84, 81, 79]
-          ]
-        });
+        if (res.ok) dbData = await res.json();
+      } catch (_) {}
+      try {
+        const hRes = await fetch("HEROES_RAW.json");
+        if (hRes.ok) heroesData = await hRes.json();
+      } catch (_) {}
+
+      if (dbData) {
+        procesarBaseDeDatos(dbData, heroesData);
+      } else {
+        procesarBaseDeDatos({ gk: [], field: [] }, heroesData);
       }
       render();
     }
