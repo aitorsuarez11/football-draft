@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FOOTBALL DRAFT - LaLiga EA Sports 2026/27</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .pitch-bg {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(74, 222, 128, 0.22) 0%, rgba(21, 128, 61, 0.28) 60%, rgba(20, 83, 45, 0.4) 100%),
+        repeating-linear-gradient(
+          0deg,
+          #166534 0px,
+          #166534 64px,
+          #15803d 64px,
+          #15803d 128px
+        );
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.35);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes cardDeal {
+      from { opacity: 0; transform: translateY(14px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes slotPop {
+      0% { transform: translate(-50%, -50%) scale(0.68); opacity: 0.45; }
+      60% { transform: translate(-50%, -50%) scale(1.12); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    @keyframes shineSweep {
+      0% { transform: translateX(-125%) skewX(-20deg); opacity: 0; }
+      35% { opacity: 0.45; }
+      100% { transform: translateX(225%) skewX(-20deg); opacity: 0; }
+    }
+    @keyframes pickConfirm {
+      0% { transform: scale(1); }
+      50% { transform: scale(0.96); filter: brightness(1.22); }
+      100% { transform: scale(1.02); opacity: 0.9; }
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    @keyframes swapBlink {
+      0%, 100% {
+        filter: brightness(1);
+        box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.95), 0 0 14px rgba(52, 211, 153, 0.65);
+      }
+      50% {
+        filter: brightness(1.22);
+        box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.95), 0 0 22px rgba(251, 191, 36, 0.85);
+      }
+    }
+    .swap-selected {
+      animation: swapBlink 0.9s ease-in-out infinite;
+      z-index: 30 !important;
+      outline: 2px solid #fbbf24;
+    }
+    .animate-fade-in { animation: fadeIn 0.24s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-card-deal {
+      opacity: 0;
+      animation: cardDeal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-slot-pop { animation: slotPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-pick-confirm { animation: pickConfirm 0.15s ease-out forwards; }
+    .pulse-gold { animation: pulseGold 2s infinite; }
+    .card-shine { position: relative; overflow: hidden; flex-shrink: 0; }
+    .card-shine::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      transform: translateX(-125%) skewX(-20deg);
+      pointer-events: none;
+    }
+    .card-gold {
+      background: linear-gradient(145deg, #2d220a 0%, #131c26 62%, #0c1219 100%);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+    }
+    .card-gold::after {
+      background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.28), transparent);
+      animation: shineSweep 0.78s ease-out 0.14s forwards;
+    }
+    .card-emerald {
+      background: linear-gradient(145deg, #0d2b22 0%, #131c26 62%, #0c1219 100%);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+    .card-emerald::after {
+      background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.22), transparent);
+      animation: shineSweep 0.75s ease-out 0.12s forwards;
+    }
+    .card-silver {
+      background: linear-gradient(145deg, #1b2735 0%, #131c26 65%, #0c1219 100%);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+    /* Estética Icono: Blanco Dorado para las cartas de jugadores */
+    .card-icon {
+      background: linear-gradient(145deg, #ffffff 0%, #fef3c7 52%, #d97706 100%);
+      border: 1.5px solid #f59e0b;
+      color: #0f172a;
+    }
+    .card-icon::after {
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      animation: shineSweep 0.85s ease-out 0.1s forwards;
+    }
+    /* Borde finito dorado solo para el menú Desafíos de Icono */
+    .card-sbc-outline {
+      background: linear-gradient(145deg, #1b1914 0%, #131c26 65%, #0c1219 100%);
+      border: 1px solid rgba(251, 191, 36, 0.75);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+      color: #f8fafc;
+    }
+    /* Estética Héroe: Azul Eléctrico / Naranja */
+    .card-hero {
+      background: linear-gradient(145deg, #0284c7 0%, #1e3a8a 52%, #ea580c 100%);
+      border: 1.5px solid #fb923c;
+    }
+    .card-hero::after {
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.45), transparent);
+      animation: shineSweep 0.8s ease-out 0.12s forwards;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .bench-drawer {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
+    }
+    .bench-drawer.closed {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .bench-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-[#0f172a] text-slate-100">
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#0f172a] shadow-2xl border-x border-slate-700/60"></div>
+
+  <div id="pick-modal" class="hidden fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-[#131c26] border-t border-slate-700 rounded-t-3xl p-4 pb-6 animate-slide-up max-h-[88vh] flex flex-col">
+      <div class="w-12 h-1.5 bg-slate-700 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="pick-modal-title" class="text-lg font-extrabold text-white tracking-tight">Elige un jugador</h3>
+          <p id="pick-modal-subtitle" class="text-xs text-slate-400">5 elecciones aleatorias</p>
+        </div>
+        <button id="close-pick-modal" class="w-9 h-9 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold hover:bg-slate-700 active:scale-95 transition">✕</button>
+      </div>
+      <div id="pick-options-container" class="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto no-scrollbar pr-0.5 pb-8"></div>
+    </div>
+  </div>
+
+  <div id="info-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-sm bg-[#131c26] border border-slate-700 rounded-3xl p-5 animate-fade-in shadow-2xl">
+      <div id="info-modal-content"></div>
+      <button id="close-info-modal" class="mt-4 w-full py-3 rounded-xl bg-[#10b981] hover:bg-emerald-400 active:scale-[0.98] font-bold text-slate-950 transition">Continuar</button>
+    </div>
+  </div>
+
+  <script>
+    const PACK_CATALOG = [
+      {
+        id: "bronce",
+        name: "Sobre Bronce",
+        cost: 350,
+        currency: "coins",
+        count: 5,
+        minAll: 0,
+        minGuaranteed: 0,
+        desc: "5 jugadores aleatorios (sin media garantizada).",
+        badge: "bg-amber-700/30 text-amber-200 border-amber-600/50",
+        cardBg: "from-[#2b1f16] to-[#131c26] border-amber-700/50"
+      },
+      {
+        id: "oro",
+        name: "Sobre Oro",
+        cost: 850,
+        currency: "coins",
+        count: 5,
+        minAll: 0,
+        minGuaranteed: 78,
+        desc: "5 jugadores con al menos 1 de 78+ de media.",
+        badge: "bg-amber-400/20 text-amber-300 border-amber-400/50",
+        cardBg: "from-[#2e240b] to-[#131c26] border-amber-400/50"
+      },
+      {
+        id: "elite",
+        name: "Sobre Élite",
+        cost: 1500,
+        currency: "coins",
+        count: 5,
+        minAll: 0,
+        minGuaranteed: 83,
+        desc: "5 jugadores con al menos 1 estrella de 83+.",
+        badge: "bg-emerald-400/20 text-emerald-300 border-emerald-400/50",
+        cardBg: "from-[#0c2d23] to-[#131c26] border-emerald-400/50"
+      },
+      {
+        id: "trio_galactico",
+        name: "Sobre Trío Galáctico",
+        cost: 60,
+        currency: "gems",
+        count: 3,
+        minAll: 82,
+        minGuaranteed: 88,
+        desc: "3 jugadores de 82+ con 1 asegurado de 88+.",
+        badge: "bg-emerald-400/25 text-emerald-200 border-emerald-300/60",
+        cardBg: "from-[#073b2c] to-[#131c26] border-emerald-400/60"
+      },
+      {
+        id: "icono_90",
+        name: "Sobre Leyenda 90+",
+        cost: 100,
+        currency: "gems",
+        count: 1,
+        minAll: 90,
+        minGuaranteed: 90,
+        desc: "1 solo jugador asegurado de 90+ de media.",
+        badge: "bg-amber-400/25 text-amber-200 border-amber-300/70",
+        cardBg: "from-[#352607] via-[#0c2d23] to-[#131c26] border-amber-400/60"
+      },
+      {
+        id: "mega_esmeralda",
+        name: "Sobre Mega Esmeralda",
+        cost: 160,
+        currency: "gems",
+        count: 5,
+        minAll: 85,
+        minGuaranteed: 89,
+        desc: "5 jugadores de 85+ con 1 estrella de 89+.",
+        badge: "bg-emerald-300/25 text-emerald-100 border-emerald-200/70",
+        cardBg: "from-[#064e3b] via-[#0f3d2e] to-[#131c26] border-emerald-300/70"
+      }
+    ];
+
+    const FORMATIONS = {
+      "4-3-3 (Plano)": {
+        title: "4-3-3",
+        subtitle: "Plano",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MC",  label: "MC",  x: 24, y: 48 },
+          { id: 6, pos: "MC",  label: "MC",  x: 50, y: 50 },
+          { id: 7, pos: "MC",  label: "MC",  x: 76, y: 48 },
+          { id: 8, pos: "EI",  label: "EI",  x: 18, y: 24 },
+          { id: 9, pos: "DC",  label: "DC",  x: 50, y: 18 },
+          { id: 10, pos: "ED", label: "ED",  x: 82, y: 24 }
+        ]
+      },
+      "4-3-3 (Ofensivo)": {
+        title: "4-3-3",
+        subtitle: "Ofensivo",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MC",  label: "MC",  x: 28, y: 53 },
+          { id: 6, pos: "MCO", label: "MCO", x: 50, y: 39 },
+          { id: 7, pos: "MC",  label: "MC",  x: 72, y: 53 },
+          { id: 8, pos: "EI",  label: "EI",  x: 18, y: 22 },
+          { id: 9, pos: "DC",  label: "DC",  x: 50, y: 17 },
+          { id: 10, pos: "ED", label: "ED",  x: 82, y: 22 }
+        ]
+      },
+      "4-3-3 (Defensivo)": {
+        title: "4-3-3",
+        subtitle: "Defensivo",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MC",  label: "MC",  x: 28, y: 45 },
+          { id: 6, pos: "MCD", label: "MCD", x: 50, y: 57 },
+          { id: 7, pos: "MC",  label: "MC",  x: 72, y: 45 },
+          { id: 8, pos: "EI",  label: "EI",  x: 18, y: 24 },
+          { id: 9, pos: "DC",  label: "DC",  x: 50, y: 18 },
+          { id: 10, pos: "ED", label: "ED",  x: 82, y: 24 }
+        ]
+      },
+      "4-4-2": {
+        title: "4-4-2",
+        subtitle: "Clásico",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MI",  label: "MI",  x: 15, y: 47 },
+          { id: 6, pos: "MC",  label: "MC",  x: 38, y: 50 },
+          { id: 7, pos: "MC",  label: "MC",  x: 62, y: 50 },
+          { id: 8, pos: "MD",  label: "MD",  x: 85, y: 47 },
+          { id: 9, pos: "DC",  label: "DC",  x: 35, y: 21 },
+          { id: 10, pos: "DC", label: "DC",  x: 65, y: 21 }
+        ]
+      },
+      "4-4-2 (Rombo)": {
+        title: "4-4-2",
+        subtitle: "Rombo",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MCD", label: "MCD", x: 50, y: 59 },
+          { id: 6, pos: "MC",  label: "MC",  x: 26, y: 47 },
+          { id: 7, pos: "MC",  label: "MC",  x: 74, y: 47 },
+          { id: 8, pos: "MCO", label: "MCO", x: 50, y: 36 },
+          { id: 9, pos: "DC",  label: "DC",  x: 35, y: 20 },
+          { id: 10, pos: "DC", label: "DC",  x: 65, y: 20 }
+        ]
+      },
+      "4-2-3-1": {
+        title: "4-2-3-1",
+        subtitle: "Estándar",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MCD", label: "MCD", x: 34, y: 56 },
+          { id: 6, pos: "MCD", label: "MCD", x: 66, y: 56 },
+          { id: 7, pos: "MI",  label: "MI",  x: 18, y: 36 },
+          { id: 8, pos: "MCO", label: "MCO", x: 50, y: 36 },
+          { id: 9, pos: "MD",  label: "MD",  x: 82, y: 36 },
+          { id: 10, pos: "DC", label: "DC",  x: 50, y: 17 }
+        ]
+      },
+      "4-1-4-1": {
+        title: "4-1-4-1",
+        subtitle: "Equilibrio",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MCD", label: "MCD", x: 50, y: 58 },
+          { id: 6, pos: "MI",  label: "MI",  x: 16, y: 40 },
+          { id: 7, pos: "MC",  label: "MC",  x: 38, y: 42 },
+          { id: 8, pos: "MC",  label: "MC",  x: 62, y: 42 },
+          { id: 9, pos: "MD",  label: "MD",  x: 84, y: 40 },
+          { id: 10, pos: "DC", label: "DC",  x: 50, y: 18 }
+        ]
+      },
+      "3-5-2": {
+        title: "3-5-2",
+        subtitle: "Carrileros",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "DFC", label: "DFC", x: 25, y: 73 },
+          { id: 2, pos: "DFC", label: "DFC", x: 50, y: 75 },
+          { id: 3, pos: "DFC", label: "DFC", x: 75, y: 73 },
+          { id: 4, pos: "MI",  label: "MI",  x: 13, y: 48 },
+          { id: 5, pos: "MCD", label: "MCD", x: 34, y: 53 },
+          { id: 6, pos: "MC",  label: "MC",  x: 50, y: 40 },
+          { id: 7, pos: "MCD", label: "MCD", x: 66, y: 53 },
+          { id: 8, pos: "MD",  label: "MD",  x: 87, y: 48 },
+          { id: 9, pos: "DC",  label: "DC",  x: 35, y: 21 },
+          { id: 10, pos: "DC", label: "DC",  x: 65, y: 21 }
+        ]
+      },
+      "3-4-3": {
+        title: "3-4-3",
+        subtitle: "Ataque",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "DFC", label: "DFC", x: 25, y: 73 },
+          { id: 2, pos: "DFC", label: "DFC", x: 50, y: 75 },
+          { id: 3, pos: "DFC", label: "DFC", x: 75, y: 73 },
+          { id: 4, pos: "MI",  label: "MI",  x: 14, y: 49 },
+          { id: 5, pos: "MC",  label: "MC",  x: 38, y: 50 },
+          { id: 6, pos: "MC",  label: "MC",  x: 62, y: 50 },
+          { id: 7, pos: "MD",  label: "MD",  x: 86, y: 49 },
+          { id: 8, pos: "EI",  label: "EI",  x: 18, y: 24 },
+          { id: 9, pos: "DC",  label: "DC",  x: 50, y: 18 },
+          { id: 10, pos: "ED", label: "ED",  x: 82, y: 24 }
+        ]
+      },
+      "5-3-2": {
+        title: "5-3-2",
+        subtitle: "Sólido",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 12, y: 69 },
+          { id: 2, pos: "DFC", label: "DFC", x: 31, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 50, y: 76 },
+          { id: 4, pos: "DFC", label: "DFC", x: 69, y: 74 },
+          { id: 5, pos: "LD",  label: "LD",  x: 88, y: 69 },
+          { id: 6, pos: "MC",  label: "MC",  x: 26, y: 47 },
+          { id: 7, pos: "MC",  label: "MC",  x: 50, y: 49 },
+          { id: 8, pos: "MC",  label: "MC",  x: 74, y: 47 },
+          { id: 9, pos: "DC",  label: "DC",  x: 35, y: 21 },
+          { id: 10, pos: "DC", label: "DC",  x: 65, y: 21 }
+        ]
+      },
+      "5-2-3": {
+        title: "5-2-3",
+        subtitle: "Contragolpe",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 12, y: 69 },
+          { id: 2, pos: "DFC", label: "DFC", x: 31, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 50, y: 76 },
+          { id: 4, pos: "DFC", label: "DFC", x: 69, y: 74 },
+          { id: 5, pos: "LD",  label: "LD",  x: 88, y: 69 },
+          { id: 6, pos: "MC",  label: "MC",  x: 35, y: 49 },
+          { id: 7, pos: "MC",  label: "MC",  x: 65, y: 49 },
+          { id: 8, pos: "EI",  label: "EI",  x: 18, y: 24 },
+          { id: 9, pos: "DC",  label: "DC",  x: 50, y: 18 },
+          { id: 10, pos: "ED", label: "ED",  x: 82, y: 24 }
+        ]
+      },
+      "4-2-4": {
+        title: "4-2-4",
+        subtitle: "Total",
+        slots: [
+          { id: 0, pos: "POR", label: "POR", x: 50, y: 90 },
+          { id: 1, pos: "LI",  label: "LI",  x: 15, y: 72 },
+          { id: 2, pos: "DFC", label: "DFC", x: 38, y: 74 },
+          { id: 3, pos: "DFC", label: "DFC", x: 62, y: 74 },
+          { id: 4, pos: "LD",  label: "LD",  x: 85, y: 72 },
+          { id: 5, pos: "MC",  label: "MC",  x: 35, y: 49 },
+          { id: 6, pos: "MC",  label: "MC",  x: 65, y: 49 },
+          { id: 7, pos: "EI",  label: "EI",  x: 15, y: 26 },
+          { id: 8, pos: "DC",  label: "DC",  x: 38, y: 19 },
+          { id: 9, pos: "DC",  label: "DC",  x: 62, y: 19 },
+          { id: 10, pos: "ED", label: "ED",  x: 85, y: 26 }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "football_draft_club_v21";
+    let liveMatchInterval = null;
+
+    function loadClubData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            coins: typeof parsed.coins === "number" ? parsed.coins : 300,
+            gems: typeof parsed.gems === "number" ? parsed.gems : 400,
+            savedPacks: Array.isArray(parsed.savedPacks) ? parsed.savedPacks : [],
+            collection: parsed.collection && typeof parsed.collection === "object" ? parsed.collection : {},
+            mySquad: parsed.mySquad && typeof parsed.mySquad === "object"
+              ? { formation: parsed.mySquad.formation || "4-3-3 (Plano)", slots: parsed.mySquad.slots || {} }
+              : { formation: "4-3-3 (Plano)", slots: {} },
+            teamName: typeof parsed.teamName === "string" ? parsed.teamName : "Mi Draft",
+            completedSBCs: Array.isArray(parsed.completedSBCs) ? parsed.completedSBCs : []
+          };
+        }
+      } catch (e) {}
+      return {
+        coins: 300,
+        gems: 400,
+        savedPacks: [{ id: "oro", name: "Sobre Oro de Bienvenida", count: 5, minAll: 0, minGuaranteed: 78 }],
+        collection: {},
+        mySquad: { formation: "4-3-3 (Plano)", slots: {} },
+        teamName: "Mi Draft",
+        completedSBCs: []
+      };
+    }
+
+    const saved = loadClubData();
+
+    const state = {
+      screen: "home",
+      homePage: 0,
+      formation: "4-3-3 (Plano)",
+      squad: {},
+      bench: [null, null, null, null, null],
+      benchOpen: false,
+      lastPlacedSlot: null,
+      selectedSwap: null,
+      tournament: null,
+      teamName: saved.teamName,
+      coins: saved.coins,
+      gems: saved.gems,
+      savedPacks: saved.savedPacks,
+      collection: saved.collection,
+      mySquad: saved.mySquad,
+      completedSBCs: saved.completedSBCs,
+      activeSBC: null,
+      sbcSlots: {},
+      draftFormationChoices: [],
+      packsTab: "saved",
+      openedPackCards: null,
+      collectionSearch: "",
+      collectionLeague: "Todas",
+      collectionTeam: "Todos",
+      collectionFilter: "Todos",
+      collectionOwnedOnly: false,
+      collectionLimit: 60
+    };
+
+    function saveClubData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          coins: state.coins,
+          gems: state.gems,
+          savedPacks: state.savedPacks,
+          collection: state.collection,
+          mySquad: state.mySquad,
+          teamName: state.teamName,
+          completedSBCs: state.completedSBCs
+        }));
+      } catch (e) {}
+    }
+
+    const SBC_CHALLENGES = [
+      { id: "sbc_xavi", iconName: "Xavi", requiredCount: 11, minAvgRating: 80, desc: "Entrega una plantilla de 11 jugadores (Media 80+)" },
+      { id: "sbc_roberto_carlos", iconName: "Roberto Carlos", requiredCount: 11, minAvgRating: 81, desc: "Entrega una plantilla de 11 jugadores (Media 81+)" },
+      { id: "sbc_cafu", iconName: "Cafu", requiredCount: 11, minAvgRating: 81, desc: "Entrega una plantilla de 11 jugadores (Media 81+)" },
+      { id: "sbc_iniesta", iconName: "Iniesta", requiredCount: 11, minAvgRating: 82, desc: "Entrega una plantilla de 11 jugadores (Media 82+)" },
+      { id: "sbc_casillas", iconName: "Casillas", requiredCount: 11, minAvgRating: 83, desc: "Entrega una plantilla de 11 jugadores (Media 83+)" },
+      { id: "sbc_buffon", iconName: "Buffon", requiredCount: 11, minAvgRating: 84, desc: "Entrega una plantilla de 11 jugadores (Media 84+)" },
+      { id: "sbc_maldini", iconName: "Maldini", requiredCount: 11, minAvgRating: 84, desc: "Entrega una plantilla de 11 jugadores (Media 84+)" },
+      { id: "sbc_ronaldinho", iconName: "Ronaldinho", requiredCount: 11, minAvgRating: 85, desc: "Entrega una plantilla de 11 jugadores (Media 85+)" },
+      { id: "sbc_zidane", iconName: "Zidane", requiredCount: 11, minAvgRating: 85, desc: "Entrega una plantilla de 11 jugadores (Media 85+)" },
+      { id: "sbc_cruyff", iconName: "Cruyff", requiredCount: 11, minAvgRating: 85, desc: "Entrega una plantilla de 11 jugadores (Media 85+)" },
+      { id: "sbc_ronaldo", iconName: "Ronaldo", requiredCount: 11, minAvgRating: 86, desc: "Entrega una plantilla de 11 jugadores (Media 86+)" },
+      { id: "sbc_yashin", iconName: "Yashin", requiredCount: 11, minAvgRating: 86, desc: "Entrega una plantilla de 11 jugadores (Media 86+)" },
+      { id: "sbc_maradona", iconName: "Maradona", requiredCount: 11, minAvgRating: 87, desc: "Entrega una plantilla de 11 jugadores (Media 87+)" },
+      { id: "sbc_pele", iconName: "Pelé", requiredCount: 11, minAvgRating: 87, desc: "Entrega una plantilla de 11 jugadores (Media 87+)" }
+    ];
+
+    const SLOT_COMPAT_MAP = {
+      POR: ["GK"], DFC: ["CB"], LI: ["LB", "LWB"], LD: ["RB", "RWB"],
+      MCD: ["CDM", "CM"], MC: ["CM", "CDM", "CAM"], MCO: ["CAM", "CM", "CF"],
+      MI: ["LM", "LW"], MD: ["RM", "RW"], EI: ["LW", "LM"], ED: ["RW", "RM"], DC: ["ST", "CF"]
+    };
+
+    const FORMATION_LINKS_CACHE = {};
+    function segmentsIntersect(a, b, c, d) {
+      const ccw = (p1, p2, p3) => (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      return (ccw(a, c, d) !== ccw(b, c, d)) && (ccw(a, b, c) !== ccw(a, b, d));
+    }
+
+    function getFormationLinks(formationKey) {
+      if (FORMATION_LINKS_CACHE[formationKey]) return FORMATION_LINKS_CACHE[formationKey];
+      const f = FORMATIONS[formationKey] || FORMATIONS["4-3-3 (Plano)"];
+      const slots = f.slots;
+      const pairs = [];
+      for (let i = 0; i < slots.length; i++) {
+        for (let j = i + 1; j < slots.length; j++) {
+          pairs.push({ a: slots[i].id, b: slots[j].id, sa: slots[i], sb: slots[j], dist: Math.hypot(slots[i].x - slots[j].x, slots[i].y - slots[j].y) });
+        }
+      }
+      pairs.sort((p1, p2) => p1.dist - p2.dist);
+      const parent = {};
+      slots.forEach(s => { parent[s.id] = s.id; });
+      const find = (x) => parent[x] === x ? x : (parent[x] = find(parent[x]));
+      const chosen = [];
+      const chosenSet = new Set();
+      const crossesAny = (cand) => chosen.some(ex =>
+        ex.a !== cand.a && ex.a !== cand.b && ex.b !== cand.a && ex.b !== cand.b &&
+        segmentsIntersect(ex.sa, ex.sb, cand.sa, cand.sb)
+      );
+      for (const p of pairs) {
+        const ra = find(p.a), rb = find(p.b);
+        if (ra !== rb && !crossesAny(p)) {
+          parent[ra] = rb; chosen.push(p);
+          chosenSet.add(`${Math.min(p.a, p.b)}-${Math.max(p.a, p.b)}`);
+        }
+      }
+      for (const p of pairs) {
+        const key = `${Math.min(p.a, p.b)}-${Math.max(p.a, p.b)}`;
+        if (!chosenSet.has(key) && p.dist <= 34 && !crossesAny(p)) {
+          chosen.push(p); chosenSet.add(key);
+        }
+      }
+      return (FORMATION_LINKS_CACHE[formationKey] = chosen.map(p => [p.a, p.b]));
+    }
+
+    function getLinkStrength(a, b) {
+      if (!a || !b) return 0;
+      if (a.cardType === "icon" || b.cardType === "icon") return 2;
+      const leagueA = a.league || getPlayerLeague(a.club);
+      const leagueB = b.league || getPlayerLeague(b.club);
+      const sameLeague = leagueA === leagueB;
+      if (a.cardType === "hero" || b.cardType === "hero") {
+        if (sameLeague) return 2;
+        if (a.country === b.country) return 1;
+        return 0;
+      }
+      const sameClub = a.club === b.club;
+      const sameCountry = a.country === b.country;
+      if (sameClub || (sameLeague && sameCountry)) return 2;
+      if (sameLeague || sameCountry) return 1;
+      return 0;
+    }
+
+    function renderChemLinksSvg(slotsObj, formationKey) {
+      const f = FORMATIONS[formationKey] || FORMATIONS["4-3-3 (Plano)"];
+      const slotMap = {};
+      f.slots.forEach(s => { slotMap[s.id] = s; });
+      const linesHtml = getFormationLinks(formationKey).map(([aId, bId]) => {
+        const sa = slotMap[aId], sb = slotMap[bId];
+        if (!sa || !sb) return "";
+        const pa = slotsObj[aId], pb = slotsObj[bId];
+        let color = "rgba(148,163,184,0.35)", dash = "stroke-dasharray='1.6,1.6'";
+        if (pa && pb) {
+          const st = getLinkStrength(pa, pb);
+          dash = "";
+          color = st === 2 ? "#10b981" : st === 1 ? "#f59e0b" : "#ef4444";
+        }
+        return `<line x1="${sa.x}" y1="${sa.y}" x2="${sb.x}" y2="${sb.y}" stroke="${color}" stroke-width="0.8" ${dash} />`;
+      }).join("");
+      return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none z-0">${linesHtml}</svg>`;
+    }
+
+    function getPlayerPositionChem(player, slotPos) {
+      if (!player) return 0;
+      const valid = SLOT_COMPAT_MAP[slotPos] || [];
+      if (valid.includes(player.positions[0])) return 3;
+      if (player.positions.slice(1).some(pos => valid.includes(pos))) return 2;
+      const broadP = getBroadPosition(player);
+      const broadS = slotPos === "POR" ? "POR" : ["DFC", "LI", "LD"].includes(slotPos) ? "DEF" : ["DC", "EI", "ED"].includes(slotPos) ? "DEL" : "MED";
+      return broadP === broadS ? 1 : 0;
+    }
+
+    function getChemBadgeStyle(chem) {
+      if (chem >= 9) return "bg-emerald-500 text-slate-950 border-emerald-200";
+      if (chem >= 6) return "bg-amber-400 text-slate-950 border-amber-100";
+      if (chem >= 3) return "bg-orange-500 text-white border-orange-200";
+      return "bg-rose-600 text-white border-rose-300";
+    }
+
+    function getPlayerIndividualChem(player, slotPos, activePlayers = [], slotId = null, formationKey = null) {
+      if (!player) return 0;
+      const pc = getPlayerPositionChem(player, slotPos);
+      const posFactor = pc === 3 ? 1 : pc === 2 ? 0.72 : pc === 1 ? 0.35 : 0;
+      if (slotId === null || !formationKey) return Math.min(10, Math.round(posFactor * 10));
+      const neighbors = getFormationLinks(formationKey)
+        .filter(([a, b]) => a === slotId || b === slotId)
+        .map(([a, b]) => a === slotId ? b : a);
+      if (!neighbors.length) return Math.min(10, Math.round(posFactor * 10));
+      let sum = 0;
+      neighbors.forEach(nId => {
+        const nb = activePlayers.find(i => i.slot && i.slot.id === nId);
+        if (nb && nb.player && getLinkStrength(player, nb.player) >= 1) sum += 1;
+      });
+      return Math.min(10, Math.round(posFactor * (0.45 + 0.55 * (sum / neighbors.length)) * 10));
+    }
+
+    function calculateSquadMetrics(slotsObj, formationKey) {
+      const f = FORMATIONS[formationKey] || FORMATIONS["4-3-3 (Plano)"];
+      const active = f.slots.map(s => ({ slot: s, player: slotsObj[s.id] })).filter(i => !!i.player);
+      if (!active.length) return { count: 0, avgRating: 0, chemistry: 0 };
+      const avgRating = Math.round(active.reduce((s, i) => s + i.player.rating, 0) / active.length);
+      const chemSum = active.reduce((s, i) => s + getPlayerIndividualChem(i.player, i.slot.pos, active, i.slot.id, formationKey), 0);
+      return { count: active.length, avgRating, chemistry: Math.min(100, chemSum) };
+    }
+
+    function getTeamStats() { return calculateSquadMetrics(state.squad, state.formation); }
+    function getMySquadStats() {
+      const fKey = state.mySquad.formation && FORMATIONS[state.mySquad.formation] ? state.mySquad.formation : "4-3-3 (Plano)";
+      const resolved = {};
+      Object.keys(state.mySquad.slots || {}).forEach(k => {
+        const name = state.mySquad.slots[k];
+        if (name && PLAYERS_BY_NAME[name]) resolved[k] = PLAYERS_BY_NAME[name];
+      });
+      return calculateSquadMetrics(resolved, fKey);
+    }
+
+    function getDraftUsedNames() {
+      const used = new Set();
+      Object.values(state.squad).forEach(p => { if (p) used.add(p.name); });
+      state.bench.forEach(p => { if (p) used.add(p.name); });
+      return used;
+    }
+
+    function openPickModal(slotId, benchIdx) {
+      const isField = slotId !== null && slotId !== undefined;
+      const used = getDraftUsedNames();
+      const slotMeta = isField ? FORMATIONS[state.formation].slots.find(s => s.id === slotId) : null;
+      const isGKSlot = isField ? slotMeta.pos === "POR" : benchIdx === 0;
+      let pool = (isGKSlot ? GOALKEEPERS : OUTFIELD_PLAYERS).filter(p => !used.has(p.name));
+
+      if (isField && !isGKSlot) {
+        const valid = SLOT_COMPAT_MAP[slotMeta.pos] || [];
+        const exact = pool.filter(p => p.positions.some(pos => valid.includes(pos)));
+        if (exact.length >= 5) pool = exact;
+      }
+
+      const choices = shuffle(pool).slice(0, 5);
+      const modal = document.getElementById("pick-modal");
+      document.getElementById("pick-modal-title").textContent = isField ? `Elige tu ${slotMeta.label}` : `Elige tu ${benchIdx === 0 ? "Portero Suplente" : `Suplente ${benchIdx}`}`;
+      document.getElementById("pick-modal-subtitle").textContent = "5 elecciones aleatorias (Actuales, Iconos y Héroes)";
+      document.getElementById("close-pick-modal").classList.add("hidden");
+      const container = document.getElementById("pick-options-container");
+      container.innerHTML = choices.map((p, idx) => {
+        const isIcon = p.cardType === "icon";
+        const isHero = p.cardType === "hero";
+        const nameCls = isIcon ? "text-slate-950" : "text-white";
+        const subCls = isIcon ? "text-amber-900" : isHero ? "text-sky-100" : "text-slate-300";
+        const badgeCls = isIcon ? "text-amber-700" : isHero ? "text-orange-300" : "text-emerald-300";
+        const tagHtml = isIcon
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-600/50 text-amber-800 text-[8px] font-black uppercase">ICONO</span>`
+          : isHero
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-orange-500/30 border border-orange-300/60 text-orange-100 text-[8px] font-black uppercase">HÉROE</span>`
+          : "";
+        return `
+        <button data-pick-idx="${idx}" style="animation-delay:${idx * 45}ms" class="shrink-0 w-full text-left p-3 rounded-2xl animate-card-deal active:scale-[0.98] transition ${getPlayerCardClass(p)}">
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} flex flex-col items-center justify-center font-black">
+              <span class="text-sm ${nameCls} leading-none">${p.rating}</span>
+              <span class="text-[8px] ${badgeCls} uppercase mt-0.5">${p.posDisplay}</span>
+            </div>
+            <div class="w-11 h-11 shrink-0 rounded-xl ${isIcon ? "bg-white/70 border border-amber-400/60" : "bg-black/30 border border-white/15"} overflow-hidden flex items-center justify-center">
+              <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center min-w-0"><span class="text-sm font-black ${nameCls} truncate">${p.name}</span>${tagHtml}</div>
+              <div class="text-[11px] ${subCls} truncate">${p.club} • ${p.country}</div>
+              <div class="text-[10px] font-bold ${badgeCls} truncate mt-0.5">${p.league || getPlayerLeague(p.club)}</div>
+            </div>
+          </div>
+        </button>
+      `;
+      }).join("");
+
+      container.querySelectorAll("[data-pick-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = choices[parseInt(btn.getAttribute("data-pick-idx"), 10)];
+          if (!picked) return;
+          if (isField) { state.squad[slotId] = picked; state.lastPlacedSlot = slotId; }
+          else { state.bench[benchIdx] = picked; }
+          modal.classList.add("hidden");
+          render();
+          setTimeout(() => { state.lastPlacedSlot = null; }, 320);
+        });
+      });
+      modal.classList.remove("hidden");
+    }
+
+    function openMySquadPickModal(slotId) {
+      const fKey = state.mySquad.formation && FORMATIONS[state.mySquad.formation] ? state.mySquad.formation : "4-3-3 (Plano)";
+      const slotMeta = FORMATIONS[fKey].slots.find(s => s.id === slotId);
+      const usedNames = new Set(Object.entries(state.mySquad.slots || {}).filter(([k]) => parseInt(k, 10) !== slotId).map(([, v]) => v));
+      const ownedPlayers = Object.keys(state.collection)
+        .filter(name => state.collection[name] > 0 && PLAYERS_BY_NAME[name] && !usedNames.has(name))
+        .map(name => PLAYERS_BY_NAME[name])
+        .sort((a, b) => b.rating - a.rating);
+
+      const modal = document.getElementById("pick-modal");
+      document.getElementById("pick-modal-title").textContent = `Alinear ${slotMeta.label} (Mi Plantilla)`;
+      document.getElementById("pick-modal-subtitle").textContent = `${ownedPlayers.length} jugadores disponibles`;
+      document.getElementById("close-pick-modal").classList.remove("hidden");
+      const container = document.getElementById("pick-options-container");
+      const removeBtnHtml = state.mySquad.slots[slotId]
+        ? `<button id="btn-remove-mysquad-slot" class="shrink-0 w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-black">Quitar (${state.mySquad.slots[slotId]})</button>`
+        : "";
+      container.innerHTML = ownedPlayers.length
+        ? removeBtnHtml + ownedPlayers.map(p => {
+            const chem = getPlayerIndividualChem(p, slotMeta.pos);
+            const isIcon = p.cardType === "icon";
+            const isHero = p.cardType === "hero";
+            const nameCls = isIcon ? "text-slate-950" : "text-white";
+            const subCls = isIcon ? "text-amber-900" : isHero ? "text-sky-100" : "text-slate-300";
+            return `
+              <button data-mysquad-pick="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 w-full text-left p-2.5 rounded-2xl ${getPlayerCardClass(p)}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} overflow-hidden relative">
+                      <img src="${getPlayerPhotoUrl(p)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                      <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] ${isHero ? "text-orange-300" : "text-emerald-300"} text-center font-black">${p.rating}</span>
+                    </div>
+                    <div class="min-w-0"><div class="text-xs font-black ${nameCls} truncate">${p.name}</div><div class="text-[10px] ${subCls} truncate">${p.club}</div></div>
+                  </div>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black border ${getChemBadgeStyle(chem)}">${chem}/10</span>
+                </div>
+              </button>`;
+          }).join("")
+        : removeBtnHtml + `<div class="p-6 text-center text-xs text-slate-400">Abre sobres para conseguir jugadores.</div>`;
+
+      const rb = document.getElementById("btn-remove-mysquad-slot");
+      if (rb) rb.addEventListener("click", () => { delete state.mySquad.slots[slotId]; saveClubData(); modal.classList.add("hidden"); render(); });
+      container.querySelectorAll("[data-mysquad-pick]").forEach(btn => {
+        btn.addEventListener("click", () => { state.mySquad.slots[slotId] = btn.getAttribute("data-mysquad-pick"); saveClubData(); modal.classList.add("hidden"); render(); });
+      });
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("close-pick-modal").addEventListener("click", () => {
+      document.getElementById("pick-modal").classList.add("hidden");
+    });
+
+    function stopLiveMatchTimer() {
+      if (liveMatchInterval) {
+        clearInterval(liveMatchInterval);
+        liveMatchInterval = null;
+      }
+    }
+
+    function showMatchModal(title, match, rewards = []) {
+      stopLiveMatchTimer();
+
+      const closeBtn = document.getElementById("close-info-modal");
+      const contentEl = document.getElementById("info-modal-content");
+      const modalEl = document.getElementById("info-modal");
+
+      const allEvents = [...(match.timeline || match.events || [])]
+        .filter(e => e.type !== "foul")
+        .sort((a, b) => a.min - b.min);
+      const maxMin = match.extraTime ? 120 : 90;
+      let currentMin = 0;
+      let liveGoalsA = 0;
+      let liveGoalsB = 0;
+      let finished = false;
+      let lastEventIndex = 0;
+
+      const eventIcon = (type) => {
+        if (type === "goal") return "⚽";
+        if (type === "penalty") return "🥅";
+        if (type === "yellow") return "🟨";
+        if (type === "red") return "🟥";
+        return "•";
+      };
+
+      const shortEventName = (e) => {
+        if (e.player) return e.player;
+        const raw = (e.text || "")
+          .replace(/^¡?Gol de penalti de\s+/i, "")
+          .replace(/^¡?Gol de\s+/i, "")
+          .replace(/^Tarjeta amarilla para\s+/i, "")
+          .replace(/^¡?Tarjeta roja!\s*Expulsado\s+/i, "")
+          .replace(/!\s*\(.*\)$/, "")
+          .replace(/\s*\(.*\)$/, "")
+          .trim();
+        return raw || "Jugador";
+      };
+
+      const penText = match.penalties
+        ? `<div id="live-extra-info" class="hidden text-xs text-amber-400 font-bold mt-1">Penaltis: ${match.penalties.a} - ${match.penalties.b}</div>`
+        : match.extraTime
+        ? `<div id="live-extra-info" class="hidden text-xs text-amber-400 font-bold mt-1">Tras prórroga</div>`
+        : `<div id="live-extra-info" class="hidden"></div>`;
+
+      const rewardsHtml = rewards.length
+        ? `<div id="live-rewards-box" class="hidden mt-3 p-2.5 rounded-2xl bg-amber-500/10 border border-amber-400/35 flex flex-wrap items-center justify-center gap-2">
+            ${rewards.map(r => `<span class="text-[11px] font-black text-amber-300">${r}</span>`).join(" • ")}
+           </div>`
+        : `<div id="live-rewards-box" class="hidden"></div>`;
+
+      contentEl.innerHTML = `
+        <div class="text-center mb-2.5">
+          <div class="text-[11px] uppercase tracking-widest text-emerald-400 font-bold">${title}</div>
+          <div class="mt-1 flex items-center justify-center gap-2">
+            <span id="live-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span> EN VIVO • 0'
+            </span>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <div class="flex items-center justify-between bg-[#090e14] rounded-2xl p-4 border border-slate-800">
+            <div class="flex-1 text-left font-extrabold text-sm text-emerald-400 leading-tight truncate pr-1">${match.teamA}</div>
+            <div id="live-score" class="px-3 text-3xl font-black text-white tracking-wider tabular-nums shrink-0">0 - 0</div>
+            <div class="flex-1 text-right font-extrabold text-sm text-slate-200 leading-tight truncate pl-1">${match.teamB}</div>
+          </div>
+          <div class="mt-2.5 w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="live-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          ${penText}
+          ${rewardsHtml}
+        </div>
+
+        <div class="mt-3.5 bg-[#090e14]/70 rounded-2xl p-3 border border-slate-800 max-h-56 overflow-y-auto no-scrollbar">
+          <div class="grid grid-cols-2 gap-3">
+            <div id="live-events-a" class="flex flex-col gap-1.5 pr-1 border-r border-slate-800/80 min-h-[48px]"></div>
+            <div id="live-events-b" class="flex flex-col gap-1.5 pl-1 min-h-[48px]"></div>
+          </div>
+        </div>
+      `;
+
+      const statusBadge = document.getElementById("live-status-badge");
+      const scoreEl = document.getElementById("live-score");
+      const progressBar = document.getElementById("live-progress-bar");
+      const extraInfoEl = document.getElementById("live-extra-info");
+      const rewardsBox = document.getElementById("live-rewards-box");
+      const eventsAEl = document.getElementById("live-events-a");
+      const eventsBEl = document.getElementById("live-events-b");
+
+      const appendEvent = (e) => {
+        const isA = e.team === "A";
+        const row = document.createElement("div");
+        const color = e.type === "goal" || e.type === "penalty"
+          ? (isA ? "text-emerald-400 font-extrabold" : "text-rose-400 font-extrabold")
+          : e.type === "red"
+          ? "text-rose-400 font-bold"
+          : "text-amber-300 font-semibold";
+        row.className = `flex items-center gap-1 text-[11px] leading-tight ${isA ? "justify-start text-left" : "justify-end text-right flex-row-reverse"} ${color}`;
+        row.innerHTML = `<span class="font-mono text-slate-400 shrink-0">${e.min}'</span><span class="shrink-0">${eventIcon(e.type)}</span><span class="truncate">${shortEventName(e)}</span>`;
+        if (isA) eventsAEl.appendChild(row);
+        else eventsBEl.appendChild(row);
+
+        if (e.type === "goal" || e.type === "penalty") {
+          if (isA) liveGoalsA += 1;
+          else liveGoalsB += 1;
+          scoreEl.textContent = `${liveGoalsA} - ${liveGoalsB}`;
+        }
+      };
+
+      const setFinishedUI = () => {
+        finished = true;
+        statusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-800 text-slate-300 border border-slate-700";
+        statusBadge.textContent = "FINAL";
+        progressBar.style.width = "100%";
+        scoreEl.textContent = `${match.goalsA} - ${match.goalsB}`;
+        if (extraInfoEl) extraInfoEl.classList.remove("hidden");
+        if (rewardsBox && rewards.length) rewardsBox.classList.remove("hidden");
+        closeBtn.textContent = "Continuar";
+        closeBtn.className = "mt-4 w-full py-3 rounded-xl bg-[#10b981] hover:bg-emerald-400 active:scale-[0.98] font-bold text-slate-950 transition";
+      };
+
+      const finishMatchImmediately = () => {
+        stopLiveMatchTimer();
+        while (lastEventIndex < allEvents.length) {
+          appendEvent(allEvents[lastEventIndex]);
+          lastEventIndex++;
+        }
+        currentMin = maxMin;
+        setFinishedUI();
+      };
+
+      closeBtn.textContent = "Saltar al final ⏭";
+      closeBtn.className = "mt-4 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 active:scale-[0.98] font-bold text-slate-200 transition";
+      closeBtn.onclick = () => {
+        if (!finished) finishMatchImmediately();
+        else { stopLiveMatchTimer(); modalEl.classList.add("hidden"); }
+      };
+
+      modalEl.classList.remove("hidden");
+
+      liveMatchInterval = setInterval(() => {
+        currentMin = Math.min(90, currentMin + 1);
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span> EN VIVO • ${currentMin}'`;
+        progressBar.style.width = `${Math.min(100, Math.round((currentMin / 90) * 100))}%`;
+        while (lastEventIndex < allEvents.length && allEvents[lastEventIndex].min <= currentMin) {
+          appendEvent(allEvents[lastEventIndex]);
+          lastEventIndex++;
+        }
+        if (currentMin >= 90) finishMatchImmediately();
+      }, 333);
+    }
+
+    function buildClubBestXI(clubName) {
+      const clubGK = GOALKEEPERS.filter(p => p.club === clubName).sort((a, b) => b.rating - a.rating);
+      const clubOut = OUTFIELD_PLAYERS.filter(p => p.club === clubName).sort((a, b) => b.rating - a.rating);
+      const used = new Set();
+      const xi = [];
+      const pickBest = (predicate) => {
+        let candidate = clubOut.find(p => !used.has(p.name) && predicate(p));
+        if (!candidate) candidate = clubOut.find(p => !used.has(p.name));
+        if (candidate) { used.add(candidate.name); xi.push(candidate); }
+      };
+      if (clubGK.length > 0) { used.add(clubGK[0].name); xi.push(clubGK[0]); }
+      pickBest(p => p.positions.includes("LB"));
+      pickBest(p => p.positions.includes("CB"));
+      pickBest(p => p.positions.includes("CB"));
+      pickBest(p => p.positions.includes("RB"));
+      pickBest(p => p.positions.includes("CDM") || p.positions.includes("CM"));
+      pickBest(p => p.positions.includes("CM") || p.positions.includes("CDM") || p.positions.includes("CAM"));
+      pickBest(p => p.positions.includes("CAM") || p.positions.includes("CM"));
+      pickBest(p => p.positions.includes("LW") || p.positions.includes("LM"));
+      pickBest(p => p.positions.includes("ST") || p.positions.includes("CF"));
+      pickBest(p => p.positions.includes("RW") || p.positions.includes("RM"));
+      while (xi.length < 11) {
+        const next = clubOut.find(p => !used.has(p.name));
+        if (!next) break;
+        used.add(next.name); xi.push(next);
+      }
+      const avg = xi.length ? Number((xi.reduce((s, p) => s + p.rating, 0) / xi.length).toFixed(1)) : 75;
+      return { name: clubName, xi, rating: avg };
+    }
+
+    function pickRealScorer(xiPlayers, teamLabel) {
+      const outfield = (xiPlayers || []).filter(p => p && !p.isGK);
+      if (outfield.length === 0) return { name: "Jugador", clubLabel: teamLabel };
+      const weighted = outfield.map(p => {
+        let posWeight = 1;
+        if (p.positions.includes("ST") || p.positions.includes("CF")) posWeight = 5.0;
+        else if (p.positions.includes("LW") || p.positions.includes("RW")) posWeight = 3.6;
+        else if (p.positions.includes("CAM") || p.positions.includes("LM") || p.positions.includes("RM")) posWeight = 2.4;
+        else if (p.positions.includes("CM") || p.positions.includes("CDM")) posWeight = 1.4;
+        else posWeight = 0.45;
+        return { p, w: posWeight * (Math.max(40, p.tir || 60) / 70) };
+      });
+      let r = Math.random() * weighted.reduce((acc, item) => acc + item.w, 0);
+      for (const item of weighted) { r -= item.w; if (r <= 0) return { name: item.p.name, clubLabel: teamLabel }; }
+      return { name: weighted[0].p.name, clubLabel: teamLabel };
+    }
+
+    function simulateSingleMatch(teamA, teamB, isKnockout = false) {
+      const diff = (teamA.effectiveRating - teamB.effectiveRating) * 0.145;
+      const baseA = Math.max(0.35, Math.min(2.65, 1.18 + diff));
+      const baseB = Math.max(0.35, Math.min(2.65, 1.18 - diff));
+      const sampleGoals = (lam) => {
+        const L = Math.exp(-lam); let k = 0, p = 1;
+        do { k++; p *= Math.random(); } while (p > L && k < 6);
+        return Math.min(4, k - 1);
+      };
+      let goalsA = sampleGoals(baseA), goalsB = sampleGoals(baseB);
+      let extraTime = false, penalties = null;
+      if (isKnockout && goalsA === goalsB) {
+        extraTime = true;
+        const etAdv = Math.max(0.2, Math.min(0.82, 0.5 + (teamA.effectiveRating - teamB.effectiveRating) * 0.045));
+        const roll = Math.random();
+        if (roll < etAdv * 0.6) goalsA += 1;
+        else if (roll < 0.6) goalsB += 1;
+        if (goalsA === goalsB) {
+          let penA = 3 + Math.floor(Math.random() * 3), penB = 3 + Math.floor(Math.random() * 3);
+          if (penA === penB) { if (Math.random() < etAdv) penA += 1; else penB += 1; }
+          penalties = { a: penA, b: penB };
+        }
+      }
+      const pickRandomPlayer = (xi) => {
+        const pool = (xi || []).filter(p => p && !p.isGK);
+        return pool.length ? pool[Math.floor(Math.random() * pool.length)] : { name: "Jugador" };
+      };
+      const usedMinutes = new Set();
+      const randomMinute = (minS = 4, minE = 89) => {
+        let m = minS + Math.floor(Math.random() * (minE - minS + 1)), tries = 0;
+        while (usedMinutes.has(m) && tries < 20) { m = minS + Math.floor(Math.random() * (minE - minS + 1)); tries++; }
+        usedMinutes.add(m); return m;
+      };
+      const events = [], timeline = [];
+      const yellowCards = { A: {}, B: {} }, sentOff = { A: new Set(), B: new Set() }, sentOffMin = { A: {}, B: {} };
+      const getActive = (key, xi, min) => (xi || []).filter(p => p && !p.isGK && (sentOffMin[key][p.name] === undefined || min < sentOffMin[key][p.name]));
+      const onPitch = (key, name, min) => sentOffMin[key][name] === undefined || min < sentOffMin[key][name];
+
+      if (Math.random() < 0.05) {
+        const isA = Math.random() < 0.5, k = isA ? "A" : "B", tObj = isA ? teamA : teamB, min = randomMinute(32, 87);
+        const p = pickRandomPlayer(tObj.xi);
+        sentOff[k].add(p.name); sentOffMin[k][p.name] = min;
+        timeline.push({ min, team: k, type: "red", player: p.name, text: `¡Tarjeta roja directa! Expulsado ${p.name}` });
+      }
+      const yellows = Math.floor(Math.random() * 3);
+      const yMins = Array.from({ length: yellows }, () => randomMinute(8, 88)).sort((a, b) => a - b);
+      for (const min of yMins) {
+        const isA = Math.random() < 0.5, k = isA ? "A" : "B", tObj = isA ? teamA : teamB, pool = getActive(k, tObj.xi, min);
+        if (!pool.length) continue;
+        const booked = pool.filter(p => (yellowCards[k][p.name] || 0) === 1);
+        const p = (booked.length && Math.random() < 0.15) ? booked[Math.floor(Math.random() * booked.length)] : pool[Math.floor(Math.random() * pool.length)];
+        const prev = yellowCards[k][p.name] || 0;
+        if (prev === 0) { yellowCards[k][p.name] = 1; timeline.push({ min, team: k, type: "yellow", player: p.name }); }
+        else if (prev === 1) {
+          yellowCards[k][p.name] = 2; sentOff[k].add(p.name); sentOffMin[k][p.name] = min;
+          timeline.push({ min, team: k, type: "yellow", player: p.name });
+          timeline.push({ min, team: k, type: "red", player: p.name });
+        }
+      }
+      for (let i = 0; i < goalsA; i++) {
+        const min = extraTime && i === goalsA - 1 ? 91 + Math.floor(Math.random() * 28) : randomMinute(5, 89);
+        const activeXI = (teamA.xi || []).filter(p => p && onPitch("A", p.name, min));
+        const sc = pickRealScorer(activeXI.length ? activeXI : teamA.xi, teamA.name);
+        const isPen = Math.random() < 0.06;
+        events.push({ min, team: "A", scorer: sc.name });
+        timeline.push({ min, team: "A", type: isPen ? "penalty" : "goal", player: sc.name });
+      }
+      for (let i = 0; i < goalsB; i++) {
+        const min = extraTime && i === goalsB - 1 ? 91 + Math.floor(Math.random() * 28) : randomMinute(5, 89);
+        const activeXI = (teamB.xi || []).filter(p => p && onPitch("B", p.name, min));
+        const sc = pickRealScorer(activeXI.length ? activeXI : teamB.xi, teamB.name);
+        const isPen = Math.random() < 0.06;
+        events.push({ min, team: "B", scorer: sc.name });
+        timeline.push({ min, team: "B", type: isPen ? "penalty" : "goal", player: sc.name });
+      }
+      events.sort((a, b) => a.min - b.min);
+      timeline.sort((a, b) => a.min - b.min);
+      return { teamA: teamA.name, teamB: teamB.name, goalsA, goalsB, extraTime, penalties, events, timeline, wonA: penalties ? penalties.a > penalties.b : goalsA > goalsB };
+    }
+
+    function getUserTeamObject() {
+      const stats = getTeamStats();
+      const xi = FORMATIONS[state.formation].slots.map(s => state.squad[s.id]).filter(Boolean);
+      const chemBonus = (stats.chemistry - 55) * 0.1;
+      const customName = (state.teamName || "").trim() || "Mi Draft";
+      return { name: customName, isUser: true, xi, rating: stats.avgRating, chem: stats.chemistry, effectiveRating: Number((stats.avgRating + chemBonus).toFixed(1)), pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+    }
+
+    function startTournament() {
+      const stats = getTeamStats();
+      if (stats.count < 11) return;
+      state.benchOpen = false;
+      const drawer = document.getElementById("bench-drawer");
+      if (drawer) { drawer.classList.remove("open"); drawer.classList.add("closed"); }
+
+      const shuffledClubs = shuffle(LALIGA_TEAMS);
+      const groupRivals = shuffledClubs.slice(0, 3).map(name => {
+        const c = buildClubBestXI(name);
+        return { name: c.name, isUser: false, xi: c.xi, rating: c.rating, effectiveRating: c.rating, pj: 0, pg: 0, pe: 0, pp: 0, gf: 0, gc: 0, pts: 0 };
+      });
+      const remaining = shuffledClubs.slice(3).map(name => {
+        const c = buildClubBestXI(name);
+        return { name: c.name, isUser: false, xi: c.xi, rating: c.rating, effectiveRating: c.rating };
+      }).sort((a, b) => a.rating - b.rating);
+      const n = remaining.length;
+      const ko16 = shuffle(remaining.slice(Math.floor(n * 0.2), Math.floor(n * 0.55)))[0] || remaining[0];
+      const ko8 = shuffle(remaining.slice(Math.floor(n * 0.55), Math.max(Math.floor(n * 0.8), n - 4)).filter(c => c.name !== ko16.name))[0] || remaining[Math.floor(n * 0.6)] || remaining[0];
+      const top = remaining.slice(Math.max(0, n - 4)).filter(c => c.name !== ko16.name && c.name !== ko8.name);
+      const ko4 = top.length >= 2 ? top[top.length - 2] : remaining[Math.max(0, n - 2)];
+      const ko2 = top.length >= 1 ? top[top.length - 1] : remaining[n - 1];
+
+      state.tournament = { stage: "groups", matchday: 0, group: [getUserTeamObject(), ...groupRivals], koPool: [ko16, ko8, ko4, ko2], koHistory: [], elimReason: "" };
+      state.screen = "tournament";
+      render();
+    }
+
+    function getSortedGroup() {
+      if (!state.tournament || !state.tournament.group) return [];
+      return [...state.tournament.group].sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const dgA = a.gf - a.gc, dgB = b.gf - b.gc;
+        if (dgB !== dgA) return dgB - dgA;
+        return b.gf - a.gf;
+      });
+    }
+
+    function applyGroupResult(teamA, teamB, match) {
+      teamA.pj++; teamB.pj++;
+      teamA.gf += match.goalsA; teamA.gc += match.goalsB;
+      teamB.gf += match.goalsB; teamB.gc += match.goalsA;
+      if (match.goalsA > match.goalsB) { teamA.pg++; teamA.pts += 3; teamB.pp++; }
+      else if (match.goalsA < match.goalsB) { teamB.pg++; teamB.pts += 3; teamA.pp++; }
+      else { teamA.pe++; teamA.pts += 1; teamB.pe++; teamB.pts += 1; }
+    }
+
+    function simulateNextMatchday() {
+      const t = state.tournament;
+      if (!t || t.stage !== "groups") return;
+      const g = t.group;
+      const pairings = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]][t.matchday];
+      const userMatch = simulateSingleMatch(g[pairings[0][0]], g[pairings[0][1]], false);
+      applyGroupResult(g[pairings[0][0]], g[pairings[0][1]], userMatch);
+      const otherMatch = simulateSingleMatch(g[pairings[1][0]], g[pairings[1][1]], false);
+      applyGroupResult(g[pairings[1][0]], g[pairings[1][1]], otherMatch);
+
+      const rewards = [];
+      if (userMatch.goalsA > userMatch.goalsB) { state.coins += 50; rewards.push("+50 monedas (Victoria)"); }
+      else if (userMatch.goalsA === userMatch.goalsB) { state.coins += 20; rewards.push("+20 monedas (Empate)"); }
+      else { state.coins += 10; rewards.push("+10 monedas (Derrota)"); }
+
+      t.matchday++;
+      if (t.matchday >= 3) {
+        const userPos = getSortedGroup().findIndex(x => x.isUser);
+        if (userPos < 2) { t.stage = "ko_16"; state.coins += 200; rewards.push("+200 monedas (Pasar de ronda)"); }
+        else { t.stage = "eliminated"; t.elimReason = `Eliminado en Fase de Grupos (${userPos + 1}º del Grupo A)`; }
+      }
+      saveClubData();
+      render();
+      showMatchModal(`Jornada ${t.matchday} • Fase de Grupos`, userMatch, rewards);
+    }
+
+    function simulateKnockoutRound() {
+      const t = state.tournament;
+      if (!t) return;
+      const meta = {
+        ko_16: { label: "Octavos de Final", next: "ko_8", idx: 0 },
+        ko_8: { label: "Cuartos de Final", next: "ko_4", idx: 1 },
+        ko_4: { label: "Semifinal", next: "ko_2", idx: 2 },
+        ko_2: { label: "Final", next: "champion", idx: 3 }
+      }[t.stage];
+      if (!meta) return;
+
+      const userTeam = t.group.find(x => x.isUser);
+      const rival = t.koPool[meta.idx] || buildClubBestXI(LALIGA_TEAMS[0]);
+      const match = simulateSingleMatch(userTeam, rival, true);
+      t.koHistory.push({ round: meta.label, teamB: rival.name, goalsA: match.goalsA, goalsB: match.goalsB });
+
+      const rewards = [];
+      if (match.wonA) {
+        t.stage = meta.next;
+        if (meta.next === "champion") {
+          state.coins += 1050;
+          state.savedPacks.push({ id: "elite", name: "Sobre Élite (Campeón)", count: 5, minAll: 0, minGuaranteed: 83 });
+          rewards.push("+1050 monedas (Campeón)");
+          rewards.push("🎁 Sobre Élite guardado");
+        } else {
+          state.coins += 250;
+          rewards.push("+250 monedas (Pasar de ronda)");
+        }
+      } else {
+        t.stage = "eliminated";
+        t.elimReason = `Eliminado en ${meta.label} vs ${rival.name}`;
+        state.coins += 10;
+        rewards.push("+10 monedas (Derrota)");
+        if (meta.idx === 3) { state.savedPacks.push({ id: "oro", name: "Sobre Oro (Subcampeón)", count: 5, minAll: 0, minGuaranteed: 78 }); rewards.push("🎁 Sobre Oro guardado"); }
+        else if (meta.idx === 2) { state.savedPacks.push({ id: "bronce", name: "Sobre Bronce (Semifinal)", count: 5, minAll: 0, minGuaranteed: 0 }); rewards.push("🎁 Sobre Bronce guardado"); }
+      }
+      saveClubData();
+      render();
+      showMatchModal(meta.label, match, rewards);
+    }
+
+    function generatePackCards(count = 5, minAll = 0, minGuaranteed = 0) {
+      const cards = [], picked = new Set();
+      // Los Iconos NO salen en sobres; los Héroes SÍ salen en sobres
+      const packEligible = ALL_PLAYERS_LIST.filter(p => p.cardType !== "icon");
+      if (minGuaranteed > 0) {
+        const gp = shuffle(packEligible.filter(p => p.rating >= minGuaranteed));
+        if (gp.length) {
+          const p = gp[0]; picked.add(p.name);
+          const dup = (state.collection[p.name] || 0) >= 1;
+          state.collection[p.name] = (state.collection[p.name] || 0) + 1;
+          cards.push({ player: p, isDuplicate: dup, sold: false });
+        }
+      }
+      const pool = shuffle(packEligible.filter(p => !picked.has(p.name) && p.rating >= minAll));
+      for (const p of pool) {
+        if (cards.length >= count) break;
+        const dup = (state.collection[p.name] || 0) >= 1;
+        state.collection[p.name] = (state.collection[p.name] || 0) + 1;
+        cards.push({ player: p, isDuplicate: dup, sold: false });
+      }
+      return shuffle(cards);
+    }
+
+    function openSavedPack(i) {
+      const pack = state.savedPacks[i]; if (!pack) return;
+      state.savedPacks.splice(i, 1);
+      state.openedPackCards = generatePackCards(pack.count || 5, pack.minAll || 0, pack.minGuaranteed || 0);
+      saveClubData();
+      showPackWalkout(state.openedPackCards);
+    }
+
+    function buyAndOpenPack(packId) {
+      const pack = PACK_CATALOG.find(p => p.id === packId); if (!pack) return;
+      if (pack.currency === "gems") { if (state.gems < pack.cost) return; state.gems -= pack.cost; }
+      else { if (state.coins < pack.cost) return; state.coins -= pack.cost; }
+      state.openedPackCards = generatePackCards(pack.count || 5, pack.minAll || 0, pack.minGuaranteed || 0);
+      saveClubData();
+      showPackWalkout(state.openedPackCards);
+    }
+
+    function showPackWalkout(cards) {
+      if (!cards || !cards.length) {
+        render();
+        return;
+      }
+
+      const best = [...cards].sort((a, b) => b.player.rating - a.player.rating)[0].player;
+      const league = getPlayerLeague(best.club);
+      const isIcon = best.cardType === "icon";
+      const isHero = best.cardType === "hero";
+      const tierClass = isIcon
+        ? "from-white via-amber-100 to-amber-300 text-slate-950 border-amber-500 shadow-[0_0_55px_rgba(251,191,36,0.6)]"
+        : isHero
+        ? "from-sky-400 via-blue-600 to-orange-500 text-white border-orange-300 shadow-[0_0_55px_rgba(56,189,248,0.5)]"
+        : best.rating >= 88
+        ? "from-amber-400 via-amber-500 to-amber-700 text-slate-950 border-amber-200 shadow-[0_0_50px_rgba(251,191,36,0.45)]"
+        : best.rating >= 82
+        ? "from-emerald-400 via-emerald-500 to-emerald-700 text-slate-950 border-emerald-200 shadow-[0_0_50px_rgba(16,185,129,0.4)]"
+        : "from-slate-200 via-slate-300 to-slate-500 text-slate-950 border-white shadow-[0_0_35px_rgba(148,163,184,0.3)]";
+
+      const statsLine = best.isGK
+        ? `EST ${best.est} • PAR ${best.par} • SAQ ${best.saq} • REF ${best.ref} • VEL ${best.vel} • POS ${best.pos}`
+        : `VEL ${best.vel} • REG ${best.reg} • TIR ${best.tir} • PAS ${best.pas} • DEF ${best.def} • FIS ${best.fis}`;
+
+      const existing = document.getElementById("walkout-overlay");
+      if (existing) existing.remove();
+
+      const overlay = document.createElement("div");
+      overlay.id = "walkout-overlay";
+      overlay.className = "fixed inset-0 z-[70] flex flex-col items-center justify-center p-5 bg-[#070b11]/95 backdrop-blur-md cursor-pointer select-none";
+      overlay.innerHTML = `
+        <div class="w-full max-w-sm flex flex-col items-center text-center gap-4">
+          <div class="text-[11px] font-black uppercase tracking-[0.25em] text-amber-400">★ Estrella del Sobre ★</div>
+
+          <div class="w-full grid grid-cols-2 gap-2.5">
+            <div id="wo-country" class="opacity-0 translate-y-3 transition-all duration-500 p-3 rounded-2xl bg-slate-900/90 border border-slate-700">
+              <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Nacionalidad</div>
+              <div class="text-sm font-black text-white mt-0.5 truncate">${best.country}</div>
+            </div>
+            <div id="wo-league" class="opacity-0 translate-y-3 transition-all duration-500 p-3 rounded-2xl bg-slate-900/90 border border-slate-700">
+              <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Liga</div>
+              <div class="text-sm font-black text-emerald-300 mt-0.5 truncate">${league}</div>
+            </div>
+            <div id="wo-pos" class="opacity-0 translate-y-3 transition-all duration-500 p-3 rounded-2xl bg-slate-900/90 border border-slate-700">
+              <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Posición</div>
+              <div class="text-lg font-black text-amber-300 mt-0.5">${best.posDisplay}</div>
+            </div>
+            <div id="wo-club" class="opacity-0 translate-y-3 transition-all duration-500 p-3 rounded-2xl bg-slate-900/90 border border-slate-700">
+              <div class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Equipo</div>
+              <div class="text-sm font-black text-white mt-0.5 truncate">${best.club}</div>
+            </div>
+          </div>
+
+          <div id="wo-player" class="opacity-0 scale-90 transition-all duration-500 w-full mt-1 p-5 rounded-3xl border-2 bg-gradient-to-b ${tierClass}">
+            <div class="flex items-center justify-center gap-4">
+              <div class="w-20 h-20 rounded-2xl bg-black/15 border border-black/15 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+                <img src="${getPlayerPhotoUrl(best)}" alt="${best.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+              </div>
+              <div class="text-left">
+                <div class="text-5xl font-black leading-none">${best.rating}</div>
+                <div class="text-[11px] font-black uppercase tracking-widest opacity-80 mt-1">${best.posDisplay} • ${best.club}</div>
+              </div>
+            </div>
+            <div class="text-2xl font-black uppercase tracking-tight mt-3 leading-tight">${best.name}</div>
+            <div class="text-[11px] font-extrabold opacity-85 mt-1">${best.country} • ${league}</div>
+            <div class="text-[10px] font-black mt-3 px-2.5 py-1.5 rounded-xl bg-black/15">${statsLine}</div>
+          </div>
+
+          <div id="wo-hint" class="opacity-0 transition-opacity duration-500 text-xs font-bold text-slate-300 animate-pulse mt-1">
+            Pulsa en cualquier parte para ver las cartas
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+
+      const revealEl = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove("opacity-0", "translate-y-3", "scale-90");
+      };
+
+      const timers = [
+        setTimeout(() => revealEl("wo-country"), 250),
+        setTimeout(() => revealEl("wo-league"), 900),
+        setTimeout(() => revealEl("wo-pos"), 1550),
+        setTimeout(() => revealEl("wo-club"), 2200),
+        setTimeout(() => {
+          revealEl("wo-player");
+          revealEl("wo-hint");
+        }, 2900)
+      ];
+
+      overlay.addEventListener("click", () => {
+        timers.forEach(t => clearTimeout(t));
+        overlay.remove();
+        render();
+      });
+    }
+
+    function sellOpenedDuplicate(idx) {
+      const item = state.openedPackCards && state.openedPackCards[idx];
+      if (!item || !item.isDuplicate || item.sold) return;
+      item.sold = true; state.coins += getSellValue(item.player.rating);
+      if (state.collection[item.player.name] > 1) state.collection[item.player.name] -= 1;
+      saveClubData(); render();
+    }
+
+    function sellAllOpenedDuplicates() {
+      if (!state.openedPackCards) return;
+      state.openedPackCards.forEach((item, i) => { if (item.isDuplicate && !item.sold) sellOpenedDuplicate(i); });
+    }
+
+    function sellCollectionDuplicate(name) {
+      const c = state.collection[name] || 0, p = PLAYERS_BY_NAME[name];
+      if (!p || c <= 1) return;
+      state.collection[name] = c - 1; state.coins += getSellValue(p.rating);
+      saveClubData(); render();
+    }
+
+    function sellAllCollectionDuplicates() {
+      let changed = false;
+      Object.keys(state.collection).forEach(name => {
+        const count = state.collection[name];
+        const player = PLAYERS_BY_NAME[name];
+        if (player && count > 1) {
+          const extras = count - 1;
+          state.coins += extras * getSellValue(player.rating);
+          state.collection[name] = 1;
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveClubData();
+        render();
+      }
+    }
+
+    function renderPacks() {
+      const savedHtml = state.savedPacks.length
+        ? state.savedPacks.map((p, idx) => `
+            <div class="shrink-0 flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-[#2c220a] to-[#131c26] border border-amber-400/40">
+              <div>
+                <div class="text-sm font-black text-white">${p.name}</div>
+                <div class="text-[11px] text-amber-300/90">${p.count || 5} ${(p.count || 5) === 1 ? "jugador" : "jugadores"}</div>
+              </div>
+              <button data-open-saved="${idx}" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs active:scale-95 transition">Abrir</button>
+            </div>
+          `).join("")
+        : `<div class="p-6 rounded-2xl bg-[#131c26]/60 border border-slate-800 text-center text-xs text-slate-400">No tienes sobres guardados. Ve a <span class="text-emerald-400 font-bold">Comprar Sobres</span>.</div>`;
+
+      const shopHtml = PACK_CATALOG.map(pack => {
+        const isGems = pack.currency === "gems";
+        const canAfford = isGems ? state.gems >= pack.cost : state.coins >= pack.cost;
+        return `
+          <div class="shrink-0 p-3.5 rounded-2xl bg-gradient-to-br ${pack.cardBg} border flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wider ${pack.badge}">${pack.count} ${pack.count === 1 ? "jugador" : "jugadores"}</span>
+              <div class="text-base font-black text-white mt-1">${pack.name}</div>
+              <div class="text-[11px] text-slate-300">${pack.desc}</div>
+            </div>
+            <button data-buy-pack="${pack.id}" ${canAfford ? "" : "disabled"} class="shrink-0 px-3.5 py-2.5 rounded-xl font-black text-xs transition ${canAfford ? "bg-emerald-400 hover:bg-emerald-300 text-slate-950 active:scale-95" : "bg-slate-800 text-slate-500 cursor-not-allowed"}">${isGems ? "❇️" : "🪙"} ${pack.cost}</button>
+          </div>
+        `;
+      }).join("");
+
+      const revealedHtml = state.openedPackCards ? (() => {
+        const hasDupes = state.openedPackCards.some(c => c.isDuplicate && !c.sold);
+        return `
+          <div class="shrink-0 p-3.5 rounded-3xl bg-[#131c26] border border-emerald-400/50 shadow-2xl flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-black uppercase tracking-wider text-emerald-400">Sobre Abierto (${state.openedPackCards.length})</div>
+              ${hasDupes ? `<button id="btn-sell-all-opened" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40">Vender duplicados</button>` : ""}
+            </div>
+            <div class="flex flex-col gap-2">
+              ${state.openedPackCards.map((item, idx) => {
+                const p = item.player;
+                const isIcon = p.cardType === "icon";
+                const isHero = p.cardType === "hero";
+                const nameCls = isIcon ? "text-slate-950" : "text-white";
+                const subCls = isIcon ? "text-amber-900" : isHero ? "text-sky-100" : "text-slate-300";
+                return `
+                  <div style="animation-delay: ${idx * 60}ms" class="shrink-0 p-3 rounded-2xl animate-card-deal ${getPlayerCardClass(p)} ${item.sold ? "opacity-55" : ""}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-11 h-11 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} flex flex-col items-center justify-center font-black">
+                          <span class="text-base ${nameCls} leading-none">${p.rating}</span>
+                          <span class="text-[8px] ${isHero ? "text-orange-300" : isIcon ? "text-amber-700" : "text-emerald-300"} uppercase">${p.posDisplay}</span>
+                        </div>
+                        <div class="w-11 h-11 shrink-0 rounded-xl bg-black/30 border border-white/15 overflow-hidden flex items-center justify-center">
+                          <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                        </div>
+                        <div class="min-w-0">
+                          <div class="text-sm font-extrabold ${nameCls} truncate">${p.name}</div>
+                          <div class="text-[11px] ${subCls} truncate">${p.club} • ${p.country}</div>
+                        </div>
+                      </div>
+                      ${item.isDuplicate ? (item.sold ? `<span class="text-[10px] font-black px-2 py-1 rounded-lg bg-slate-700 text-slate-300">Vendido</span>` : `<button data-sell-opened="${idx}" class="text-[10px] font-black px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950">+${getSellValue(p.rating)}</button>`) : `<span class="text-[10px] font-black px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">NUEVO</span>`}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <button id="btn-keep-pack" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Guardar en mi club</button>
+          </div>
+        `;
+      })() : "";
+
+      const isSavedTab = state.packsTab === "saved";
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800 gap-2">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button>
+            <h2 class="text-sm font-black text-white">Sobres</h2>
+            <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black"><span>🪙</span><span>${state.coins.toLocaleString("es-ES")}</span></div>
+              <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black"><span>❇️</span><span>${state.gems.toLocaleString("es-ES")}</span></div>
+            </div>
+          </div>
+          <div class="shrink-0 px-4 pt-3 pb-2">
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+              <button data-packs-tab="saved" class="py-2 rounded-xl text-xs font-black ${isSavedTab ? "bg-amber-400 text-slate-950" : "text-slate-400"}">Mis Sobres (${state.savedPacks.length})</button>
+              <button data-packs-tab="shop" class="py-2 rounded-xl text-xs font-black ${!isSavedTab ? "bg-emerald-500 text-slate-950" : "text-slate-400"}">Comprar Sobres</button>
+            </div>
+          </div>
+          <div class="flex-1 overflow-y-auto no-scrollbar p-4 pt-2 flex flex-col gap-4">
+            ${revealedHtml}
+            ${isSavedTab ? `<div class="flex flex-col gap-2">${savedHtml}</div>` : `<div class="flex flex-col gap-2.5">${shopHtml}</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollection() {
+      const ownedNames = Object.keys(state.collection).filter(k => state.collection[k] > 0 && PLAYERS_BY_NAME[k]);
+      const ownedTotal = ownedNames.length;
+      const totalPlayers = ALL_PLAYERS_LIST.length;
+      const totalDuplicates = ownedNames.reduce((acc, k) => acc + Math.max(0, state.collection[k] - 1), 0);
+
+      const q = (state.collectionSearch || "").trim().toLowerCase();
+      const teamsInLeague = state.collectionLeague === "Todas"
+        ? LALIGA_TEAMS
+        : LALIGA_TEAMS.filter(c => getPlayerLeague(c) === state.collectionLeague);
+      const sortedTeams = [...teamsInLeague].sort((a, b) => a.localeCompare(b, "es"));
+
+      const filtered = ALL_PLAYERS_LIST
+        .filter(player => {
+          if (state.collectionOwnedOnly && (state.collection[player.name] || 0) <= 0) return false;
+          if (state.collectionLeague !== "Todas" && getPlayerLeague(player.club) !== state.collectionLeague) return false;
+          if (state.collectionTeam !== "Todos" && player.club !== state.collectionTeam) return false;
+          if (state.collectionFilter !== "Todos" && getBroadPosition(player) !== state.collectionFilter) return false;
+          if (q && !player.name.toLowerCase().includes(q) && !player.club.toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .map(player => ({
+          player,
+          count: state.collection[player.name] || 0
+        }))
+        .sort((a, b) => {
+          if (b.player.rating !== a.player.rating) return b.player.rating - a.player.rating;
+          if ((b.count > 0) !== (a.count > 0)) return b.count > 0 ? 1 : -1;
+          return a.player.name.localeCompare(b.player.name, "es");
+        });
+
+      const filteredOwned = filtered.filter(item => item.count > 0).length;
+      const progressPct = filtered.length ? Math.round((filteredOwned / filtered.length) * 100) : 0;
+      const visibleItems = filtered.slice(0, state.collectionLimit || 60);
+      const remainingCount = Math.max(0, filtered.length - visibleItems.length);
+
+      const leagueOptionsHtml = ["Todas", ...ALL_LEAGUES].map(lg => `
+        <option value="${lg}" ${state.collectionLeague === lg ? "selected" : ""}>${lg === "Todas" ? "Todas las ligas" : lg}</option>
+      `).join("");
+
+      const teamOptionsHtml = [
+        `<option value="Todos" ${state.collectionTeam === "Todos" ? "selected" : ""}>Todos los equipos (${sortedTeams.length})</option>`,
+        ...sortedTeams.map(club => {
+          const clubPlayers = ALL_PLAYERS_LIST.filter(p => p.club === club);
+          const clubOwned = clubPlayers.filter(p => (state.collection[p.name] || 0) > 0).length;
+          return `<option value="${club.replace(/"/g, "&quot;")}" ${state.collectionTeam === club ? "selected" : ""}>${club} (${clubOwned}/${clubPlayers.length})</option>`;
+        })
+      ].join("");
+
+      const filterBtns = ["Todos", "POR", "DEF", "MED", "DEL"].map(f => `
+        <button data-col-filter="${f}" class="px-3 py-1 rounded-xl text-[11px] font-black border transition ${state.collectionFilter === f ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-slate-800 text-slate-300 border-slate-700"}">${f}</button>
+      `).join("");
+
+      const listHtml = visibleItems.length
+        ? visibleItems.map(({ player: p, count }) => {
+            const isOwned = count > 0;
+            const sellVal = getSellValue(p.rating);
+
+            if (!isOwned) {
+              return `
+                <div class="shrink-0 flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#0d141d] border border-slate-800/80 opacity-45 grayscale transition">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-10 h-10 shrink-0 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-400 flex flex-col items-center justify-center font-black">
+                      <span class="text-sm leading-none">${p.rating}</span>
+                      <span class="text-[8px] uppercase">${p.posDisplay}</span>
+                    </div>
+                    <div class="w-10 h-10 shrink-0 rounded-xl border border-slate-700/80 bg-black/30 overflow-hidden flex items-center justify-center">
+                      <img src="${getPlayerPhotoUrl(p)}" loading="lazy" decoding="async" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-slate-300 truncate">${p.name}</div>
+                      <div class="text-[10px] text-slate-500 truncate">${p.club} • ${p.country}</div>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-[9px] font-black uppercase tracking-wider text-slate-400 bg-slate-800/80 border border-slate-700 px-2 py-1 rounded-lg">${p.cardType === "icon" ? "Especial" : "Falta"}</span>
+                </div>
+              `;
+            }
+
+            const isIcon = p.cardType === "icon";
+            const isHero = p.cardType === "hero";
+            const nameCls = isIcon ? "text-slate-950" : "text-white";
+            const subCls = isIcon ? "text-amber-900" : isHero ? "text-sky-100" : "text-slate-300";
+            return `
+              <div class="shrink-0 flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${getPlayerCardClass(p)}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-10 h-10 shrink-0 rounded-xl ${isIcon ? "bg-amber-100 border border-amber-500/60" : "bg-black/40 border border-white/15"} flex flex-col items-center justify-center font-black">
+                    <span class="text-sm ${nameCls} leading-none">${p.rating}</span>
+                    <span class="text-[8px] ${isHero ? "text-orange-300" : isIcon ? "text-amber-700" : "text-emerald-300"} uppercase">${p.posDisplay}</span>
+                  </div>
+                  <div class="w-10 h-10 shrink-0 rounded-xl border border-white/15 bg-black/30 overflow-hidden flex items-center justify-center">
+                    <img src="${getPlayerPhotoUrl(p)}" loading="lazy" decoding="async" alt="${p.name}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold ${nameCls} truncate">${p.name}</div>
+                    <div class="text-[10px] ${subCls} truncate">${p.club} • ${p.country}</div>
+                  </div>
+                </div>
+                ${
+                  count > 1
+                    ? `<button data-sell-col="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black active:scale-95 transition">x${count} • +${sellVal}</button>`
+                    : `<span class="shrink-0 text-[10px] font-black ${isIcon ? "text-amber-900 bg-amber-200/80 border-amber-500/50" : "text-emerald-300 bg-emerald-500/15 border-emerald-400/40"} border px-2 py-1 rounded-lg">x1</span>`
+                }
+              </div>
+            `;
+          }).join("") + (remainingCount > 0 ? `<button id="btn-load-more-col" class="shrink-0 w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-black text-emerald-300 active:scale-[0.98] transition">Cargar más (${remainingCount} restantes)</button>` : "")
+        : `<div class="p-6 text-center text-xs text-slate-400 bg-[#131c26]/60 rounded-2xl border border-slate-800">No hay jugadores que coincidan con el filtro.</div>`;
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800 gap-2">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+            <div class="text-center">
+              <h2 class="text-sm font-black text-white tracking-tight">Mis Jugadores</h2>
+              <div class="text-[10px] text-emerald-400 font-bold">${ownedTotal} / ${totalPlayers} conseguidos</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black"><span>🪙</span><span>${state.coins.toLocaleString("es-ES")}</span></div>
+              <div class="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black"><span>❇️</span><span>${state.gems.toLocaleString("es-ES")}</span></div>
+            </div>
+          </div>
+
+          <div class="shrink-0 p-3 pb-2.5 flex flex-col gap-2 bg-slate-900/40 border-b border-slate-800/70">
+            <div class="grid grid-cols-2 gap-2">
+              <select
+                id="select-col-league"
+                class="w-full px-2.5 py-2 rounded-xl bg-[#131c26] border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs font-bold text-white"
+              >
+                ${leagueOptionsHtml}
+              </select>
+              <select
+                id="select-col-team"
+                class="w-full px-2.5 py-2 rounded-xl bg-[#131c26] border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs font-bold text-white"
+              >
+                ${teamOptionsHtml}
+              </select>
+            </div>
+            <input
+              id="input-col-search"
+              type="text"
+              value="${(state.collectionSearch || "").replace(/"/g, "&quot;")}"
+              placeholder="Buscar por nombre o club..."
+              class="w-full px-3 py-2 rounded-xl bg-[#131c26] border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs text-white placeholder:text-slate-500"
+            />
+            <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+              <div class="flex gap-1.5">${filterBtns}</div>
+              <button
+                id="btn-toggle-owned-only"
+                class="shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-black border transition active:scale-95 ${
+                  state.collectionOwnedOnly
+                    ? "bg-emerald-500 text-slate-950 border-emerald-400"
+                    : "bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-500"
+                }"
+              >
+                ${state.collectionOwnedOnly ? "✓ En propiedad" : "En propiedad"}
+              </button>
+            </div>
+            ${totalDuplicates > 0 ? `<button id="btn-sell-all-col" class="w-full py-1.5 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black active:scale-95 transition">Vender ${totalDuplicates} duplicados</button>` : ""}
+            <div class="pt-0.5">
+              <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
+                <span>${state.collectionTeam === "Todos" ? "Progreso del filtro" : state.collectionTeam}</span>
+                <span class="text-emerald-400">${filteredOwned} / ${filtered.length} (${progressPct}%)</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width: ${progressPct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar p-3 flex flex-col gap-2">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMySquad() {
+      const fKey = state.mySquad.formation && FORMATIONS[state.mySquad.formation] ? state.mySquad.formation : "4-3-3 (Plano)";
+      const f = FORMATIONS[fKey];
+      const stats = getMySquadStats();
+      const resolved = {};
+      f.slots.forEach(s => { if (state.mySquad.slots[s.id] && PLAYERS_BY_NAME[state.mySquad.slots[s.id]]) resolved[s.id] = PLAYERS_BY_NAME[state.mySquad.slots[s.id]]; });
+      const active = f.slots.map(sl => ({ slot: sl, player: resolved[sl.id] })).filter(i => !!i.player);
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden">
+          <div class="shrink-0 relative z-20 flex items-center justify-between px-3 pt-2.5 pb-5 bg-slate-900/95 border-b border-slate-800">
+            <div class="flex items-center gap-1.5"><button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button><button id="btn-clear-mysquad" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">↺</button></div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-sky-300">${stats.count}/11</span>
+            <div class="absolute left-1/2 -bottom-6 -translate-x-1/2 flex items-center gap-5 px-5 py-2 rounded-2xl bg-slate-900/95 border border-sky-400/50 shadow-2xl">
+              <div class="text-center"><div class="text-[9px] font-extrabold text-slate-400 uppercase">Media</div><div class="text-3xl font-black text-white leading-none">${stats.avgRating || "-"}</div></div>
+              <div class="w-px h-9 bg-slate-700"></div>
+              <div class="text-center"><div class="text-[9px] font-extrabold text-slate-400 uppercase">Química</div><div class="text-3xl font-black text-sky-400 leading-none">${stats.chemistry}</div></div>
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 px-2 pb-2 pt-7 flex relative">
+            <div class="relative w-full h-full rounded-2xl pitch-bg border-[4px] border-white/70 overflow-hidden shadow-lg">
+              ${renderChemLinksSvg(resolved, fKey)}
+              ${f.slots.map(s => {
+                const p = resolved[s.id];
+                if (!p) return `<button data-mysquad-slot="${s.id}" style="left:${s.x}%; top:${s.y}%; transform:translate(-50%,-50%);" class="absolute w-14 h-16 rounded-xl bg-black/35 border border-dashed border-white/75 flex flex-col items-center justify-center z-10"><span class="text-lg font-black">+</span><span class="text-[10px] font-extrabold">${s.label}</span></button>`;
+                const chem = getPlayerIndividualChem(p, s.pos, active, s.id, fKey);
+                const cardStyle = p.cardType === "icon"
+                  ? "bg-gradient-to-b from-white via-amber-100 to-amber-300 text-slate-950 border-amber-500"
+                  : p.cardType === "hero"
+                  ? "bg-gradient-to-b from-sky-500 via-blue-700 to-orange-600 text-white border-orange-300"
+                  : p.rating >= 88
+                  ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 text-slate-950 border-amber-100"
+                  : p.rating >= 82
+                  ? "bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 text-slate-950 border-emerald-100"
+                  : "bg-gradient-to-b from-slate-100 via-slate-200 to-slate-400 text-slate-950 border-white";
+                return `<button data-mysquad-slot="${s.id}" style="left:${s.x}%; top:${s.y}%; transform:translate(-50%,-50%);" class="absolute min-w-[64px] px-1 rounded-xl border-2 p-1 flex flex-col items-center z-10 shadow-xl ${cardStyle}"><span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full border-2 text-[8px] font-black ${getChemBadgeStyle(chem)}">${chem}/10</span><div class="relative w-10 h-10 rounded-lg overflow-hidden bg-black/15"><img src="${getPlayerPhotoUrl(p)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" /><span class="absolute top-0 left-0 px-1 rounded-br bg-black/75 text-white text-[9px] font-black">${p.rating}</span></div><div class="text-[8px] font-extrabold uppercase mt-0.5 whitespace-nowrap">${shortPlayerName(p.name)}</div><div class="text-[7px] font-bold opacity-85">${s.label}</div></button>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="shrink-0 px-3 pb-3 pt-1 flex items-center gap-2"><label class="text-[10px] font-black uppercase text-slate-400">Formación</label><select id="select-mysquad-formation" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white">${Object.keys(FORMATIONS).map(k => `<option value="${k}" ${k === fKey ? "selected" : ""}>${k}</option>`).join("")}</select></div>
+        </div>
+      `;
+    }
+
+    function renderFormation() {
+      const choices = state.draftFormationChoices && state.draftFormationChoices.length
+        ? state.draftFormationChoices.slice(0, 4)
+        : Object.keys(FORMATIONS).slice(0, 4);
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button>
+            <h2 class="text-sm font-black text-white">Elige tu formación (4)</h2>
+            <div class="w-14"></div>
+          </div>
+          <div class="flex-1 min-h-0 p-3 grid grid-cols-2 gap-3 content-center overflow-y-auto no-scrollbar">
+            ${choices.map((key) => {
+              const f = FORMATIONS[key], sel = state.formation === key;
+              return `
+                <button data-formation="${key}" class="flex flex-col items-center p-2.5 rounded-2xl border transition active:scale-95 ${sel ? "bg-emerald-500/20 border-emerald-400 shadow-lg" : "bg-[#131c26] border-slate-700/80"}">
+                  <div class="text-xs font-black text-white">${f.title}</div>
+                  <div class="text-[9px] font-bold ${sel ? "text-emerald-300" : "text-slate-400"} mb-1.5">${f.subtitle || ""}</div>
+                  <div class="relative w-full aspect-[4/5] rounded-xl pitch-bg border border-white/60 overflow-hidden">${f.slots.map(s => `<span style="left:${s.x}%; top:${s.y}%; transform:translate(-50%,-50%);" class="absolute w-2.5 h-2.5 rounded-full ${s.pos === "POR" ? "bg-amber-300" : "bg-white"} shadow-sm"></span>`).join("")}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="shrink-0 p-2.5 pt-1"><button id="btn-begin-draft" class="w-full py-3 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm">Comenzar Draft (${state.formation})</button></div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const safeName = (state.teamName || "").replace(/"/g, "&quot;");
+      const ownedUnique = Object.keys(state.collection).filter(k => state.collection[k] > 0).length;
+      const totalPlayers = ALL_PLAYERS_LIST.length;
+      const packsCount = state.savedPacks.length;
+      const doneSBC = state.completedSBCs.length;
+      const totalSBC = SBC_CHALLENGES.length;
+      const isPage2 = state.homePage === 1;
+
+      return `
+        <div id="home-swipe-root" class="flex-1 flex flex-col justify-between overflow-hidden animate-fade-in">
+          <!-- Barra superior fija -->
+          <div class="shrink-0 flex items-center justify-between gap-2 p-5 pb-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              5 Grandes Ligas • 2026/27
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-black">
+                <span>🪙</span>
+                <span>${state.coins.toLocaleString("es-ES")}</span>
+              </div>
+              <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black">
+                <span>❇️</span>
+                <span>${state.gems.toLocaleString("es-ES")}</span>
+              </div>
+            </div>
+          </div>
+          <!-- Carrusel horizontal deslizable (Página 1: Inicio | Página 2: Extra) -->
+          <div class="flex-1 w-full overflow-hidden">
+            <div
+              id="home-slider"
+              class="flex w-[200%] h-full transition-transform duration-300 ease-out"
+              style="transform: translateX(${isPage2 ? "-50%" : "0%"});"
+            >
+              <!-- PÁGINA 1 -->
+              <div class="w-1/2 flex flex-col justify-center items-center px-5 pt-20 pb-2">
+                <div class="w-full max-w-sm flex flex-col gap-4 mt-4">
+                  <div class="text-center">
+                    <h1 class="text-4xl font-black tracking-tight text-white leading-none">
+                      FOOTBALL <span class="text-[#10b981]">DRAFT</span>
+                    </h1>
+                    <p class="mt-2.5 text-sm text-slate-400 max-w-xs mx-auto">
+                      Arma tu 11 titular, gana monedas y esmeraldas en el torneo y abre sobres para completar tu club.
+                    </p>
+                  </div>
+
+                  <div class="flex flex-col gap-3">
+                    <div class="w-full p-3.5 rounded-2xl bg-[#131c26] border border-slate-700/80">
+                      <label for="input-team-name" class="block text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-1.5">Nombre de tu equipo</label>
+                      <input
+                        id="input-team-name"
+                        type="text"
+                        maxlength="22"
+                        value="${safeName}"
+                        placeholder="Ej: Mi Draft"
+                        class="w-full px-3.5 py-2 rounded-xl bg-[#0f172a] border border-slate-600 focus:border-emerald-400 focus:outline-none text-white font-bold text-sm placeholder:text-slate-500 transition"
+                      />
+                    </div>
+
+                    <button id="btn-mode-actual" class="w-full p-4 rounded-3xl bg-gradient-to-br from-[#0f2e24] to-[#131c26] border border-emerald-500/40 text-left hover:border-emerald-400 active:scale-[0.98] transition shadow-lg">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Disponible</div>
+                          <div class="text-xl font-black text-white mt-0.5">Draft Ultimate</div>
+                          <div class="text-xs text-slate-400 mt-0.5">Actuales, Iconos y Héroes • ${totalPlayers} jugadores</div>
+                        </div>
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">⚽</div>
+                      </div>
+                    </button>
+
+                    <button id="btn-open-mysquad" class="w-full p-4 rounded-3xl bg-gradient-to-br from-[#132238] to-[#131c26] border border-sky-500/40 text-left hover:border-sky-400 active:scale-[0.98] transition shadow-lg">
+                      <div class="flex items-center justify-between">
+                        <div>
+                          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Club Personal</div>
+                          <div class="text-xl font-black text-white mt-0.5">Mi Plantilla</div>
+                          <div class="text-xs text-slate-400 mt-0.5">Alinea tus jugadores de sobres • ${getMySquadStats().count}/11</div>
+                        </div>
+                        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl">🛡️</div>
+                      </div>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                      <button id="btn-open-packs" class="relative p-3.5 rounded-2xl bg-[#131c26] border border-amber-500/40 hover:border-amber-400 text-left active:scale-[0.97] transition">
+                        ${packsCount > 0 ? `<span class="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black shadow-md">${packsCount}</span>` : ""}
+                        <div class="text-lg mb-1">🎁</div>
+                        <div class="text-sm font-black text-white leading-tight">Mis Sobres</div>
+                        <div class="text-[11px] text-amber-300/90 mt-0.5">${packsCount > 0 ? `${packsCount} sin abrir` : "Ir a la tienda"}</div>
+                      </button>
+
+                      <button id="btn-open-collection" class="p-3.5 rounded-2xl bg-[#131c26] border border-emerald-500/35 hover:border-emerald-400 text-left active:scale-[0.97] transition">
+                        <div class="text-lg mb-1">🃏</div>
+                        <div class="text-sm font-black text-white leading-tight">Mis Jugadores</div>
+                        <div class="text-[11px] text-emerald-300/90 mt-0.5">${ownedUnique}/${totalPlayers} en tu club</div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="text-center text-[11px] text-slate-500 font-medium pt-1">
+                    Desliza a la derecha →
+                  </div>
+                </div>
+              </div>
+
+              <!-- PÁGINA 2 (Deslizando a la derecha, sin título ni subtítulo) -->
+              <div class="w-1/2 flex flex-col justify-center items-center px-5 pb-4">
+                <div class="w-full max-w-sm flex flex-col gap-3">
+                  <button id="btn-open-sbc" class="w-full p-4 rounded-3xl card-sbc-outline text-left active:scale-[0.98] transition shadow-lg">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <span class="inline-block px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-wider">${doneSBC}/${totalSBC} completados</span>
+                        <div class="text-xl font-black text-white mt-1.5 leading-tight">Desafíos de Icono</div>
+                        <div class="text-xs text-slate-300 mt-1">
+                          Entrega 11 jugadores de tu club y desbloquea Iconos legendarios.
+                        </div>
+                      </div>
+                      <div class="w-12 h-12 shrink-0 rounded-2xl bg-amber-400/10 border border-amber-400/40 flex items-center justify-center text-2xl">👑</div>
+                    </div>
+                  </button>
+
+                  <button id="btn-open-medals" class="w-full p-4 rounded-3xl bg-gradient-to-br from-[#142033] to-[#131c26] border border-sky-400/50 text-left hover:border-sky-300 active:scale-[0.98] transition shadow-lg">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <span class="inline-block px-2 py-0.5 rounded-md bg-sky-400/15 border border-sky-400/40 text-sky-300 text-[10px] font-black uppercase tracking-wider">Progreso</span>
+                        <div class="text-xl font-black text-white mt-1.5 leading-tight">Mis Medallas</div>
+                        <div class="text-xs text-slate-300 mt-1">
+                          Próximamente logros y medallas de tu club.
+                        </div>
+                      </div>
+                      <div class="w-12 h-12 shrink-0 rounded-2xl bg-sky-400/10 border border-sky-400/40 flex items-center justify-center text-2xl">🏅</div>
+                    </div>
+                  </button>
+
+                  <div class="text-center text-[11px] text-slate-500 font-medium pt-2">
+                    ← Desliza a la izquierda para volver
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Indicadores de página (puntos interactivos) -->
+          <div class="shrink-0 flex items-center justify-center gap-2 pb-4 pt-1">
+            <button data-home-page="0" class="h-2 rounded-full transition-all ${!isPage2 ? "w-6 bg-emerald-400" : "w-2 bg-slate-600"}" aria-label="Página 1"></button>
+            <button data-home-page="1" class="h-2 rounded-full transition-all ${isPage2 ? "w-6 bg-amber-400" : "w-2 bg-slate-600"}" aria-label="Página 2"></button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openSBCPickModal(slotIdx) {
+      const ch = SBC_CHALLENGES.find(c => c.id === state.activeSBC);
+      if (!ch) return;
+      const usedInSBC = new Set(Object.entries(state.sbcSlots || {}).filter(([k]) => parseInt(k, 10) !== slotIdx).map(([, v]) => v));
+      const ownedPlayers = Object.keys(state.collection)
+        .filter(name => state.collection[name] > 0 && PLAYERS_BY_NAME[name] && PLAYERS_BY_NAME[name].cardType !== "icon" && !usedInSBC.has(name))
+        .map(name => PLAYERS_BY_NAME[name])
+        .sort((a, b) => b.rating - a.rating);
+
+      const modal = document.getElementById("pick-modal");
+      document.getElementById("pick-modal-title").textContent = `Entregar jugador (${slotIdx + 1}/${ch.requiredCount})`;
+      document.getElementById("pick-modal-subtitle").textContent = `${ownedPlayers.length} jugadores disponibles en tu club`;
+      document.getElementById("close-pick-modal").classList.remove("hidden");
+      const container = document.getElementById("pick-options-container");
+
+      const removeBtnHtml = state.sbcSlots[slotIdx]
+        ? `<button id="btn-remove-sbc-slot" class="shrink-0 w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-black">Quitar (${state.sbcSlots[slotIdx]})</button>`
+        : "";
+
+      container.innerHTML = ownedPlayers.length
+        ? removeBtnHtml + ownedPlayers.map(p => `
+            <button data-sbc-pick="${p.name.replace(/"/g, "&quot;")}" class="shrink-0 w-full text-left p-2.5 rounded-2xl ${getPlayerCardClass(p)}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 shrink-0 rounded-xl bg-black/40 border border-white/15 overflow-hidden relative">
+                    <img src="${getPlayerPhotoUrl(p)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                    <span class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] text-emerald-300 text-center font-black">${p.rating}</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-black text-white truncate">${p.name}</div>
+                    <div class="text-[10px] text-slate-300 truncate">${p.club} • ${p.posDisplay}</div>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[10px] font-black text-amber-300">x${state.collection[p.name]}</span>
+              </div>
+            </button>
+          `).join("")
+        : removeBtnHtml + `<div class="p-6 text-center text-xs text-slate-400">No tienes suficientes jugadores en tu club. Abre sobres para conseguir más.</div>`;
+
+      const rb = document.getElementById("btn-remove-sbc-slot");
+      if (rb) rb.addEventListener("click", () => { delete state.sbcSlots[slotIdx]; modal.classList.add("hidden"); render(); });
+      container.querySelectorAll("[data-sbc-pick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.sbcSlots[slotIdx] = btn.getAttribute("data-sbc-pick");
+          modal.classList.add("hidden");
+          render();
+        });
+      });
+      modal.classList.remove("hidden");
+    }
+
+    function submitSBC() {
+      const ch = SBC_CHALLENGES.find(c => c.id === state.activeSBC);
+      if (!ch || state.completedSBCs.includes(ch.id)) return;
+      const chosenNames = Object.values(state.sbcSlots || {}).filter(Boolean);
+      if (chosenNames.length < ch.requiredCount) return;
+      const chosenPlayers = chosenNames.map(n => PLAYERS_BY_NAME[n]).filter(Boolean);
+      const avg = Math.round(chosenPlayers.reduce((s, p) => s + p.rating, 0) / chosenPlayers.length);
+      if (avg < ch.minAvgRating) return;
+
+      // Descontar los jugadores entregados del club
+      chosenNames.forEach(name => {
+        if (state.collection[name] > 1) state.collection[name] -= 1;
+        else delete state.collection[name];
+      });
+      // Otorgar el Icono al club
+      state.collection[ch.iconName] = (state.collection[ch.iconName] || 0) + 1;
+      state.completedSBCs.push(ch.id);
+      const rewardIcon = PLAYERS_BY_NAME[ch.iconName];
+      state.activeSBC = null;
+      state.sbcSlots = {};
+      saveClubData();
+      if (rewardIcon) {
+        showPackWalkout([{ player: rewardIcon, isDuplicate: false, sold: false }]);
+      } else {
+        render();
+      }
+    }
+
+    function renderSBC() {
+      if (state.activeSBC) {
+        const ch = SBC_CHALLENGES.find(c => c.id === state.activeSBC);
+        const iconPlayer = ch ? PLAYERS_BY_NAME[ch.iconName] : null;
+        if (!ch || !iconPlayer) { state.activeSBC = null; return renderSBC(); }
+        const chosenNames = Object.values(state.sbcSlots || {}).filter(Boolean);
+        const chosenPlayers = chosenNames.map(n => PLAYERS_BY_NAME[n]).filter(Boolean);
+        const avg = chosenPlayers.length ? Math.round(chosenPlayers.reduce((s, p) => s + p.rating, 0) / chosenPlayers.length) : 0;
+        const isReady = chosenPlayers.length === ch.requiredCount && avg >= ch.minAvgRating;
+
+        const slotsHtml = Array.from({ length: ch.requiredCount }, (_, idx) => {
+          const name = state.sbcSlots[idx];
+          const p = name ? PLAYERS_BY_NAME[name] : null;
+          if (!p) {
+            return `
+              <button data-sbc-slot="${idx}" class="h-16 rounded-2xl bg-slate-900 border border-dashed border-slate-600 hover:border-amber-400 flex flex-col items-center justify-center p-1 active:scale-95 transition">
+                <span class="text-base font-black text-amber-400 leading-none">+</span>
+                <span class="text-[9px] font-bold text-slate-400 mt-1">JUG ${idx + 1}</span>
+              </button>
+            `;
+          }
+          return `
+            <button data-sbc-slot="${idx}" class="h-16 rounded-2xl border p-1 flex flex-col items-center justify-center gap-0.5 active:scale-95 transition ${getPlayerCardClass(p)}">
+              <span class="text-xs font-black leading-none">${p.rating}</span>
+              <span class="text-[9px] font-extrabold truncate w-full text-center">${shortPlayerName(p.name)}</span>
+              <span class="text-[8px] font-bold opacity-80">${p.posDisplay}</span>
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+            <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800">
+              <button id="btn-sbc-back-list" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Volver</button>
+              <h2 class="text-sm font-black text-amber-300">${ch.iconName}</h2>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-white">${chosenPlayers.length}/${ch.requiredCount}</span>
+            </div>
+            <div class="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col gap-3">
+              <div class="shrink-0 p-3.5 rounded-3xl card-sbc-outline flex items-center gap-3">
+                <div class="w-14 h-14 shrink-0 rounded-2xl bg-slate-900/80 border border-amber-400/50 overflow-hidden flex items-center justify-center">
+                  <img src="${getPlayerPhotoUrl(iconPlayer)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[10px] font-black uppercase text-amber-300">Recompensa • Icono ${iconPlayer.rating}</div>
+                  <div class="text-lg font-black text-white leading-tight truncate">${iconPlayer.name}</div>
+                  <div class="text-[11px] text-slate-300 font-medium">${ch.desc}</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs font-bold">
+                <span class="text-slate-400">Media actual: <span class="${avg >= ch.minAvgRating ? "text-emerald-400" : "text-amber-300"} font-black">${avg || "-"}</span> / ${ch.minAvgRating}+</span>
+                <span class="text-slate-400">Jugadores: <span class="${chosenPlayers.length === ch.requiredCount ? "text-emerald-400" : "text-white"} font-black">${chosenPlayers.length}/${ch.requiredCount}</span></span>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2">
+                ${slotsHtml}
+              </div>
+
+              <button id="btn-submit-sbc" ${isReady ? "" : "disabled"} class="mt-auto w-full py-3.5 rounded-2xl font-black text-sm transition ${isReady ? "bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-[0.98] shadow-lg" : "bg-slate-800 text-slate-500 cursor-not-allowed"}">
+                ${isReady ? `Entregar y desbloquear a ${iconPlayer.name}` : `Completa los requisitos (${chosenPlayers.length}/${ch.requiredCount})`}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const listHtml = SBC_CHALLENGES.map(ch => {
+        const iconPlayer = PLAYERS_BY_NAME[ch.iconName];
+        if (!iconPlayer) return "";
+        const done = state.completedSBCs.includes(ch.id);
+        return `
+          <button data-open-sbc="${ch.id}" ${done ? "disabled" : ""} class="shrink-0 w-full text-left p-3.5 rounded-2xl card-sbc-outline flex items-center justify-between gap-2.5 transition ${done ? "opacity-55 grayscale cursor-not-allowed" : "active:scale-[0.98]"}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 shrink-0 rounded-xl bg-slate-900/80 border border-amber-400/50 flex flex-col items-center justify-center font-black">
+                <span class="text-base text-white leading-none">${iconPlayer.rating}</span>
+                <span class="text-[8px] text-amber-300 uppercase">${iconPlayer.posDisplay}</span>
+              </div>
+              <div class="w-12 h-12 shrink-0 rounded-xl bg-slate-900/60 border border-white/15 overflow-hidden flex items-center justify-center">
+                <img src="${getPlayerPhotoUrl(iconPlayer)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-black text-white truncate">${iconPlayer.name}</div>
+                <div class="text-[10px] font-bold text-slate-300 truncate">${ch.requiredCount} jug. • Media ${ch.minAvgRating}+</div>
+              </div>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-xl text-[10px] font-black ${done ? "bg-emerald-600 text-white" : "bg-amber-400/20 border border-amber-400/50 text-amber-300"}">${done ? "✓ LISTO" : "ENTRAR"}</span>
+          </button>
+        `;
+      }).join("");
+
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button>
+            <h2 class="text-sm font-black text-amber-300">Desafíos de Icono</h2>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-emerald-300">${state.completedSBCs.length}/${SBC_CHALLENGES.length}</span>
+          </div>
+          <div class="flex-1 overflow-y-auto no-scrollbar p-3 flex flex-col gap-2.5">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDraft() {
+      const f = FORMATIONS[state.formation], stats = getTeamStats(), isComplete = stats.count === 11;
+      const active = f.slots.map(sl => ({ slot: sl, player: state.squad[sl.id] })).filter(i => !!i.player);
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] relative overflow-hidden">
+          <div class="shrink-0 relative z-20 flex items-center justify-between px-3 pt-2.5 pb-5 bg-slate-900/95 border-b border-slate-800">
+            <div class="flex items-center gap-1.5"><button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button><button id="btn-reset-draft" class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">↺</button></div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-black text-amber-300">${stats.count}/11</span>
+            <div class="absolute left-1/2 -bottom-6 -translate-x-1/2 flex items-center gap-5 px-5 py-2 rounded-2xl bg-slate-900/95 border border-emerald-400/50 shadow-2xl">
+              <div class="text-center"><div class="text-[9px] font-extrabold text-slate-400 uppercase">Media</div><div class="text-3xl font-black text-white leading-none">${stats.avgRating || "-"}</div></div>
+              <div class="w-px h-9 bg-slate-700"></div>
+              <div class="text-center"><div class="text-[9px] font-extrabold text-slate-400 uppercase">Química</div><div class="text-3xl font-black text-emerald-400 leading-none">${stats.chemistry}</div></div>
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 px-2 pb-2 pt-7 flex relative">
+            <div class="relative w-full h-full rounded-2xl pitch-bg border-[4px] border-white/70 overflow-hidden shadow-lg">
+              ${renderChemLinksSvg(state.squad, state.formation)}
+              ${f.slots.map(s => {
+                const p = state.squad[s.id];
+                if (!p) return `<button data-slot="${s.id}" style="left:${s.x}%; top:${s.y}%; transform:translate(-50%,-50%);" class="absolute w-14 h-16 rounded-xl bg-black/35 border border-dashed border-white/75 flex flex-col items-center justify-center z-10"><span class="text-lg font-black">+</span><span class="text-[10px] font-extrabold">${s.label}</span></button>`;
+                const chem = getPlayerIndividualChem(p, s.pos, active, s.id, state.formation);
+                const cardStyle = p.cardType === "icon"
+                  ? "bg-gradient-to-b from-white via-amber-100 to-amber-300 text-slate-950 border-amber-500"
+                  : p.cardType === "hero"
+                  ? "bg-gradient-to-b from-sky-500 via-blue-700 to-orange-600 text-white border-orange-300"
+                  : p.rating >= 88
+                  ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 text-slate-950 border-amber-100"
+                  : p.rating >= 82
+                  ? "bg-gradient-to-b from-emerald-300 via-emerald-400 to-emerald-600 text-slate-950 border-emerald-100"
+                  : "bg-gradient-to-b from-slate-100 via-slate-200 to-slate-400 text-slate-950 border-white";
+                const isSel = state.selectedSwap && state.selectedSwap.type === "field" && state.selectedSwap.id === s.id;
+                return `<button data-slot="${s.id}" style="left:${s.x}%; top:${s.y}%; transform:translate(-50%,-50%);" class="absolute min-w-[64px] px-1 rounded-xl border-2 p-1 flex flex-col items-center z-10 shadow-xl ${cardStyle} ${state.lastPlacedSlot === s.id ? "animate-slot-pop" : ""} ${isSel ? "swap-selected" : ""}"><span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full border-2 text-[8px] font-black ${getChemBadgeStyle(chem)}">${chem}/10</span><div class="relative w-10 h-10 rounded-lg overflow-hidden bg-black/15"><img src="${getPlayerPhotoUrl(p)}" onerror="this.style.display='none'" class="w-full h-full object-cover object-top" /><span class="absolute top-0 left-0 px-1 rounded-br bg-black/75 text-white text-[9px] font-black">${p.rating}</span></div><div class="text-[8px] font-extrabold uppercase mt-0.5 whitespace-nowrap">${shortPlayerName(p.name)}</div><div class="text-[7px] font-bold opacity-85">${s.label}</div></button>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="shrink-0 px-3 pb-3 pt-1 flex gap-2 bg-[#0f172a]">
+            <button id="btn-toggle-bench" class="px-3.5 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-100">Banquillo (${state.bench.filter(Boolean).length}/5)</button>
+            ${isComplete ? `<button id="btn-start-tournament" class="flex-1 py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-sm pulse-gold">Ir al Torneo →</button>` : `<button id="btn-next-pick" class="flex-1 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm">Siguiente Pick</button>`}
+          </div>
+          <div id="bench-drawer" class="bench-drawer ${state.benchOpen ? "open" : "closed"} fixed bottom-0 inset-x-0 mx-auto w-full max-w-md z-40 bg-slate-900 border-t border-slate-700 rounded-t-3xl p-3 pb-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+              <div><h4 class="text-xs font-black text-white uppercase">Banquillo</h4><p class="text-[10px] text-slate-400">Pulsa un jugador para cambiarlo</p></div>
+              <button id="btn-close-bench" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 w-full">
+              ${state.bench.map((bp, idx) => !bp ? `<button data-bench-slot="${idx}" class="h-[68px] rounded-xl bg-slate-900 border border-dashed border-slate-600 flex flex-col items-center justify-center p-1"><span class="text-sm font-black text-emerald-400">+</span><span class="text-[9px] font-bold text-slate-300">${idx === 0 ? "POR" : `SUP ${idx}`}</span></button>` : `<button data-bench-slot="${idx}" class="h-[68px] rounded-xl border p-1 flex flex-col items-center justify-between bg-slate-800 border-slate-500 ${state.selectedSwap && state.selectedSwap.type === "bench" && state.selectedSwap.id === idx ? "swap-selected" : ""}"><span class="text-[11px] font-black">${bp.rating}</span><span class="text-[9px] font-extrabold text-white truncate w-full text-center">${shortPlayerName(bp.name)}</span><span class="text-[8px] font-bold">${idx === 0 ? "POR" : bp.posDisplay}</span></button>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTournament() {
+      const t = state.tournament;
+      if (!t) return renderHome();
+
+      const userTeam = t.group.find(x => x.isUser);
+      const sorted = getSortedGroup();
+      const rowsHtml = sorted.map((team, idx) => {
+        const dg = team.gf - team.gc;
+        const qual = idx < 2;
+        return `
+          <tr class="border-b border-slate-800/70 last:border-0 ${team.isUser ? "bg-emerald-500/15" : ""}">
+            <td class="py-2 pl-2 text-xs font-black ${qual ? "text-emerald-400" : "text-slate-500"}">${idx + 1}</td>
+            <td class="py-2 px-1 text-xs font-bold ${team.isUser ? "text-emerald-300" : "text-slate-200"} truncate max-w-[120px]">${team.name}</td>
+            <td class="py-2 text-center text-[11px] text-slate-400">${team.pj}</td>
+            <td class="py-2 text-center text-[11px] text-slate-400">${dg >= 0 ? `+${dg}` : dg}</td>
+            <td class="py-2 pr-2 text-center text-xs font-black text-white">${team.pts}</td>
+          </tr>
+        `;
+      }).join("");
+
+      let actionHtml = "", statusBanner = "", nextMatchHtml = "";
+      const renderNextMatchCard = (roundLabel, rivalTeam) => {
+        if (!rivalTeam || !userTeam) return "";
+        return `
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#162231] to-[#131c26] border border-emerald-500/40 shadow-lg">
+            <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400 text-center mb-2">Próximo partido • ${roundLabel}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1 min-w-0 text-left">
+                <div class="text-sm font-black text-white truncate">${userTeam.name}</div>
+                <div class="text-[11px] font-bold text-emerald-300 mt-0.5">MED ${userTeam.rating} • QUÍM ${userTeam.chem ?? "-"}</div>
+              </div>
+              <div class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-black text-amber-300">VS</div>
+              <div class="flex-1 min-w-0 text-right">
+                <div class="text-sm font-black text-white truncate">${rivalTeam.name}</div>
+                <div class="text-[11px] font-bold text-slate-300 mt-0.5">MED ${rivalTeam.rating}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      if (t.stage === "groups") {
+        nextMatchHtml = renderNextMatchCard(`Jornada ${t.matchday + 1} (Grupos)`, t.group[t.matchday + 1]);
+        actionHtml = `<button id="btn-sim-group" class="w-full py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Simular Jornada ${t.matchday + 1}</button>`;
+      } else if (t.stage === "champion") {
+        statusBanner = `<div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500/20 to-emerald-500/10 border border-amber-400/50 text-center"><div class="text-3xl mb-1">🏆</div><div class="text-lg font-black text-amber-300">¡CAMPEÓN DEL TORNEO!</div><div class="text-xs text-slate-300 mt-0.5">${userTeam.name} levantó la copa</div></div>`;
+        actionHtml = `<button id="btn-new-draft" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Hacer otro Draft</button>`;
+      } else if (t.stage === "eliminated") {
+        statusBanner = `<div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-center"><div class="text-base font-black text-rose-400">Torneo Finalizado</div><div class="text-xs text-slate-300 mt-1">${t.elimReason}</div></div>`;
+        actionHtml = `<button id="btn-new-draft" class="w-full py-3.5 rounded-2xl bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-black text-sm active:scale-[0.98] transition">Hacer otro Draft</button>`;
+      } else {
+        const koMeta = { ko_16: { label: "Octavos de Final", idx: 0 }, ko_8: { label: "Cuartos de Final", idx: 1 }, ko_4: { label: "Semifinal", idx: 2 }, ko_2: { label: "Gran Final", idx: 3 } }[t.stage];
+        nextMatchHtml = renderNextMatchCard(koMeta.label, t.koPool[koMeta.idx]);
+        actionHtml = `<button id="btn-sim-ko" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm pulse-gold active:scale-[0.98] transition">Simular ${koMeta.label}</button>`;
+      }
+
+      const koHtml = t.koHistory.length
+        ? t.koHistory.map(k => `<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs py-2 px-3 rounded-xl bg-[#090e14] border border-slate-800"><span class="text-slate-400 font-bold text-left truncate">${k.round}</span><span class="font-black text-white text-center px-2 tabular-nums">${k.goalsA} - ${k.goalsB}</span><span class="text-slate-300 truncate text-right">${k.teamB}</span></div>`).join("")
+        : `<div class="text-xs text-slate-500 text-center py-2">Aún no se han jugado eliminatorias</div>`;
+
+      return `
+        <div class="flex-1 flex flex-col p-4 gap-3.5 animate-fade-in">
+          <div class="flex items-center justify-between">
+            <div><h2 class="text-xl font-black text-white tracking-tight">Torneo 5 Grandes Ligas</h2><p class="text-xs text-slate-400">${userTeam.name} vs ${LALIGA_TEAMS.length} clubes oficiales (4-3-3)</p></div>
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">Inicio</button>
+          </div>
+          ${statusBanner}
+          ${nextMatchHtml}
+          <div class="bg-[#131c26] border border-slate-800 rounded-2xl p-3">
+            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-400 mb-2">Grupo A (Pasan los 2 primeros)</div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[10px] text-slate-500 border-b border-slate-800">
+                  <th class="pb-1.5 pl-2">#</th>
+                  <th class="pb-1.5 px-1">Equipo</th>
+                  <th class="pb-1.5 text-center">PJ</th>
+                  <th class="pb-1.5 text-center">DG</th>
+                  <th class="pb-1.5 pr-2 text-center">PTS</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div class="bg-[#131c26] border border-slate-800 rounded-2xl p-3">
+            <div class="text-[11px] font-black uppercase tracking-wider text-amber-400 mb-2">Eliminatorias</div>
+            <div class="flex flex-col gap-1.5">${koHtml}</div>
+          </div>
+          <div class="mt-auto pt-1">${actionHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderMedals() {
+      return `
+        <div class="h-[100dvh] flex flex-col bg-[#0f172a] overflow-hidden animate-fade-in">
+          <div class="shrink-0 flex items-center justify-between px-3 py-2.5 bg-slate-900/95 border-b border-slate-800">
+            <button id="btn-back-home" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">Inicio</button>
+            <h2 class="text-sm font-black text-sky-300">Mis Medallas</h2>
+            <div class="w-14"></div>
+          </div>
+          <div class="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2">
+            <div class="text-4xl">🏅</div>
+            <div class="text-base font-black text-white">Mis Medallas</div>
+            <div class="text-xs text-slate-400 max-w-xs">Aquí añadiremos tus medallas y logros del club.</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      if (state.screen === "home") app.innerHTML = renderHome();
+      else if (state.screen === "formation") app.innerHTML = renderFormation();
+      else if (state.screen === "draft") app.innerHTML = renderDraft();
+      else if (state.screen === "tournament") app.innerHTML = renderTournament();
+      else if (state.screen === "packs") app.innerHTML = renderPacks();
+      else if (state.screen === "collection") app.innerHTML = renderCollection();
+      else if (state.screen === "my_squad") app.innerHTML = renderMySquad();
+      else if (state.screen === "sbc") app.innerHTML = renderSBC();
+      else if (state.screen === "medals") app.innerHTML = renderMedals();
+      attachListeners();
+    }
+
+    function handleDraftSwapTap(type, id) {
+      const target = type === "field" ? state.squad[id] : state.bench[id];
+      if (!target) { state.selectedSwap = null; if (type === "field") openPickModal(id, null); else openPickModal(null, id); return; }
+      if (!state.selectedSwap) { state.selectedSwap = { type, id }; render(); return; }
+      if (state.selectedSwap.type === type && state.selectedSwap.id === id) { state.selectedSwap = null; render(); return; }
+      const src = state.selectedSwap, srcP = src.type === "field" ? state.squad[src.id] : state.bench[src.id];
+      if (src.type === "field") state.squad[src.id] = target; else state.bench[src.id] = target;
+      if (type === "field") state.squad[id] = srcP; else state.bench[id] = srcP;
+      state.selectedSwap = null; render();
+    }
+
+    function attachListeners() {
+      const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+      on("input-team-name", "input", e => { state.teamName = e.target.value; });
+      on("btn-mode-actual", "click", () => {
+        state.draftFormationChoices = shuffle(Object.keys(FORMATIONS)).slice(0, 4);
+        state.formation = state.draftFormationChoices[0];
+        state.screen = "formation";
+        render();
+      });
+      on("btn-open-packs", "click", () => { state.packsTab = state.savedPacks.length > 0 ? "saved" : "shop"; state.screen = "packs"; render(); });
+      on("btn-open-mysquad", "click", () => { state.screen = "my_squad"; render(); });
+      on("btn-open-collection", "click", () => { state.collectionLimit = 60; state.screen = "collection"; render(); });
+      on("btn-open-sbc", "click", () => { state.activeSBC = null; state.sbcSlots = {}; state.screen = "sbc"; render(); });
+      on("btn-open-medals", "click", () => { state.screen = "medals"; render(); });
+      on("btn-sbc-back-list", "click", () => { state.activeSBC = null; state.sbcSlots = {}; render(); });
+      on("btn-submit-sbc", "click", submitSBC);
+      document.querySelectorAll("[data-home-page]").forEach(b => b.addEventListener("click", () => {
+        state.homePage = parseInt(b.getAttribute("data-home-page"), 10);
+        render();
+      }));
+      document.querySelectorAll("[data-open-sbc]").forEach(b => b.addEventListener("click", () => {
+        state.activeSBC = b.getAttribute("data-open-sbc");
+        state.sbcSlots = {};
+        render();
+      }));
+      document.querySelectorAll("[data-sbc-slot]").forEach(b => b.addEventListener("click", () => {
+        openSBCPickModal(parseInt(b.getAttribute("data-sbc-slot"), 10));
+      }));
+      const homeSwipeRoot = document.getElementById("home-swipe-root");
+      if (homeSwipeRoot) {
+        let touchStartX = null;
+        homeSwipeRoot.addEventListener("touchstart", e => {
+          if (e.touches && e.touches.length) touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+        homeSwipeRoot.addEventListener("touchend", e => {
+          if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          if (dx < -45 && state.homePage === 0) { state.homePage = 1; render(); }
+          else if (dx > 45 && state.homePage === 1) { state.homePage = 0; render(); }
+          touchStartX = null;
+        }, { passive: true });
+      }
+      on("btn-back-home", "click", () => { state.selectedSwap = null; state.screen = "home"; render(); });
+      on("btn-begin-draft", "click", () => { state.squad = {}; state.bench = [null, null, null, null, null]; state.benchOpen = false; state.screen = "draft"; render(); });
+      on("btn-reset-draft", "click", () => { state.squad = {}; state.bench = [null, null, null, null, null]; render(); });
+      on("btn-toggle-bench", "click", () => { state.benchOpen = !state.benchOpen; render(); });
+      on("btn-close-bench", "click", () => { state.benchOpen = false; render(); });
+      on("btn-next-pick", "click", () => { const empty = FORMATIONS[state.formation].slots.find(s => !state.squad[s.id]); if (empty) openPickModal(empty.id, null); });
+      on("btn-start-tournament", "click", startTournament);
+      on("btn-sim-group", "click", simulateNextMatchday);
+      on("btn-sim-ko", "click", simulateKnockoutRound);
+      on("btn-new-draft", "click", () => {
+        state.squad = {};
+        state.bench = [null, null, null, null, null];
+        state.benchOpen = false;
+        state.selectedSwap = null;
+        state.draftFormationChoices = shuffle(Object.keys(FORMATIONS)).slice(0, 4);
+        state.formation = state.draftFormationChoices[0];
+        state.screen = "formation";
+        render();
+      });
+      on("btn-sell-all-opened", "click", sellAllOpenedDuplicates);
+      on("btn-keep-pack", "click", () => { state.openedPackCards = null; render(); });
+      on("btn-clear-mysquad", "click", () => { state.mySquad.slots = {}; saveClubData(); render(); });
+      on("select-mysquad-formation", "change", e => { state.mySquad.formation = e.target.value; saveClubData(); render(); });
+      on("select-col-league", "change", e => { state.collectionLeague = e.target.value; state.collectionTeam = "Todos"; state.collectionLimit = 60; render(); });
+      on("select-col-team", "change", e => { state.collectionTeam = e.target.value; state.collectionLimit = 60; render(); });
+      on("input-col-search", "input", e => {
+        state.collectionSearch = e.target.value;
+        state.collectionLimit = 60;
+        const pos = e.target.selectionStart;
+        render();
+        const nextInput = document.getElementById("input-col-search");
+        if (nextInput) {
+          nextInput.focus();
+          try { nextInput.setSelectionRange(pos, pos); } catch (_) {}
+        }
+      });
+      on("btn-toggle-owned-only", "click", () => { state.collectionOwnedOnly = !state.collectionOwnedOnly; state.collectionLimit = 60; render(); });
+      on("btn-load-more-col", "click", () => { state.collectionLimit = (state.collectionLimit || 60) + 60; render(); });
+      on("btn-sell-all-col", "click", sellAllCollectionDuplicates);
+      document.querySelectorAll("[data-packs-tab]").forEach(b => b.addEventListener("click", () => { state.packsTab = b.getAttribute("data-packs-tab"); render(); }));
+      document.querySelectorAll("[data-formation]").forEach(b => b.addEventListener("click", () => { state.formation = b.getAttribute("data-formation"); render(); }));
+      document.querySelectorAll("[data-slot]").forEach(b => b.addEventListener("click", () => handleDraftSwapTap("field", parseInt(b.getAttribute("data-slot"), 10))));
+      document.querySelectorAll("[data-bench-slot]").forEach(b => b.addEventListener("click", () => handleDraftSwapTap("bench", parseInt(b.getAttribute("data-bench-slot"), 10))));
+      document.querySelectorAll("[data-mysquad-slot]").forEach(b => b.addEventListener("click", () => openMySquadPickModal(parseInt(b.getAttribute("data-mysquad-slot"), 10))));
+      document.querySelectorAll("[data-open-saved]").forEach(b => b.addEventListener("click", () => openSavedPack(parseInt(b.getAttribute("data-open-saved"), 10))));
+      document.querySelectorAll("[data-buy-pack]").forEach(b => b.addEventListener("click", () => buyAndOpenPack(b.getAttribute("data-buy-pack"))));
+      document.querySelectorAll("[data-sell-opened]").forEach(b => b.addEventListener("click", () => sellOpenedDuplicate(parseInt(b.getAttribute("data-sell-opened"), 10))));
+      document.querySelectorAll("[data-col-filter]").forEach(b => b.addEventListener("click", () => { state.collectionFilter = b.getAttribute("data-col-filter"); state.collectionLimit = 60; render(); }));
+      document.querySelectorAll("[data-sell-col]").forEach(b => b.addEventListener("click", () => sellCollectionDuplicate(b.getAttribute("data-sell-col"))));
+    }
+
+    let GOALKEEPERS = [], OUTFIELD_PLAYERS = [], ALL_PLAYERS_LIST = [], PLAYERS_BY_NAME = {}, CLUB_TO_LEAGUE = {}, LALIGA_TEAMS = [], ALL_LEAGUES = [], PHOTOS_INDEX = [];
+    const PHOTO_CACHE = {};
+    const POS_MAP_ES = { GK: "POR", CB: "DFC", LB: "LI", LWB: "LI", RB: "LD", RWB: "LD", CDM: "MCD", CM: "MC", CAM: "MCO", LM: "MI", RM: "MD", LW: "EI", RW: "ED", CF: "SD", ST: "DC" };
+
+    function normalizeLeagueName(league) {
+      const l = String(league || "").trim();
+      if (!l) return "Otra Liga";
+      if (l.toLowerCase() === "serie a") return "Serie A Enilive";
+      if (l.toLowerCase() === "ligue 1") return "Ligue 1 McDonald's";
+      if (l.toLowerCase() === "icono" || l.toLowerCase() === "iconos") return "Iconos";
+      return l;
+    }
+
+    function detectCardType(league, club) {
+      const l = String(league || "").trim().toLowerCase();
+      const c = String(club || "").trim().toLowerCase();
+      if (l === "iconos" || l === "icono" || c === "icono" || c === "iconos") return "icon";
+      if (c === "héroes" || c === "heroes" || c === "héroe" || c === "heroe") return "hero";
+      return "normal";
+    }
+
+    function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function getBroadPosition(p) { if (!p) return "MED"; if (p.isGK) return "POR"; const pos = p.positions[0]; if (["CB", "LB", "LWB", "RB", "RWB"].includes(pos)) return "DEF"; if (["ST", "CF", "LW", "RW"].includes(pos)) return "DEL"; return "MED"; }
+    function getPlayerLeague(c) { return CLUB_TO_LEAGUE[c] || "Otra Liga"; }
+    function getSellValue(r) { return r >= 90 ? 500 : r >= 86 ? 280 : r >= 82 ? 150 : r >= 77 ? 80 : 35; }
+    function getCardTierClass(r) { return r >= 88 ? "card-gold card-shine" : r >= 82 ? "card-emerald card-shine" : "card-silver"; }
+    function getPlayerCardClass(p) {
+      if (p && p.cardType === "icon") return "card-icon card-shine";
+      if (p && p.cardType === "hero") return "card-hero card-shine";
+      return getCardTierClass(p ? p.rating : 70);
+    }
+    function shortPlayerName(n) { const parts = String(n || "").trim().split(/\s+/); return parts[parts.length - 1].toUpperCase(); }
+    function slugifyPhoto(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    }
+    function getPlayerPhotoUrl(p) {
+      if (!p) return "";
+      const cacheKey = `${p.name}__${p.club}`;
+      if (PHOTO_CACHE[cacheKey]) return PHOTO_CACHE[cacheKey];
+
+      const nameSlug = slugifyPhoto(p.name);
+      const clubSlug = slugifyPhoto(p.club);
+      const expected = `${nameSlug}_${clubSlug}.png`;
+
+      if (PHOTOS_INDEX.length > 0) {
+        const lowerExpected = expected.toLowerCase();
+        const exact = PHOTOS_INDEX.find(f => String(f).toLowerCase() === lowerExpected || String(f).toLowerCase().endsWith("/" + lowerExpected));
+        if (exact) {
+          const url = exact.startsWith("fotos_jugadores/") ? exact : `fotos_jugadores/${exact}`;
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
+        }
+        const byName = PHOTOS_INDEX.find(f => {
+          const base = String(f).split("/").pop().toLowerCase();
+          return nameSlug && base.startsWith(nameSlug + "_");
+        });
+        if (byName) {
+          const url = byName.startsWith("fotos_jugadores/") ? byName : `fotos_jugadores/${byName}`;
+          PHOTO_CACHE[cacheKey] = url;
+          return url;
+        }
+      }
+
+      const fallback = `fotos_jugadores/${expected}`;
+      PHOTO_CACHE[cacheKey] = fallback;
+      return fallback;
+    }
+
+    function addPlayerList(list, isGKList) {
+      (list || []).forEach(r => {
+        if (!Array.isArray(r) || r.length < 6) return;
+        let p;
+        if (isGKList) {
+          const hasPos = typeof r[2] === "string" && r[2].toUpperCase() === "GK";
+          const [rawLeague, name, club, country, rating, est, par, saq, ref, vel, pos] = hasPos
+            ? [r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]]
+            : r;
+          const league = normalizeLeagueName(rawLeague);
+          const cardType = detectCardType(league, club);
+          p = { isGK: true, cardType, league: cardType === "icon" ? "Iconos" : league, name, club: cardType === "icon" ? "Icono" : club, country, rating: Number(rating) || 70, positions: ["GK"], posDisplay: "POR", est, par, saq, ref, vel, pos };
+        } else {
+          const [rawLeague, name, posRaw, club, country, rating, vel, tir, pas, reg, def, fis] = r;
+          const league = normalizeLeagueName(rawLeague);
+          const cardType = detectCardType(league, club);
+          const positions = String(posRaw || "CM").split(/[,/|]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+          p = { isGK: false, cardType, league: cardType === "icon" ? "Iconos" : league, name, club: cardType === "icon" ? "Icono" : club, country, rating: Number(rating) || 70, positions, posDisplay: POS_MAP_ES[positions[0]] || positions[0], vel, tir, pas, reg, def, fis };
+        }
+        if (PLAYERS_BY_NAME[p.name]) return;
+        if (p.isGK) GOALKEEPERS.push(p); else OUTFIELD_PLAYERS.push(p);
+        ALL_PLAYERS_LIST.push(p);
+        PLAYERS_BY_NAME[p.name] = p;
+        CLUB_TO_LEAGUE[p.club] = p.league;
+      });
+    }
+
+    function procesarBaseDeDatos(data, heroesData = null) {
+      GOALKEEPERS = []; OUTFIELD_PLAYERS = []; ALL_PLAYERS_LIST = []; PLAYERS_BY_NAME = {}; CLUB_TO_LEAGUE = {};
+      addPlayerList(data && data.gk, true);
+      addPlayerList(data && data.field, false);
+      if (heroesData) {
+        addPlayerList(heroesData.gk, true);
+        addPlayerList(heroesData.field, false);
+      }
+      const clubs = new Set();
+      const leagues = new Set();
+      ALL_PLAYERS_LIST.forEach(p => {
+        if (p.club) clubs.add(p.club);
+        if (p.league) leagues.add(p.league);
+      });
+      LALIGA_TEAMS = Array.from(clubs);
+      ALL_LEAGUES = Array.from(leagues).sort((a, b) => a.localeCompare(b, "es"));
+    }
+
+    async function iniciarApp() {
+      try {
+        const idxRes = await fetch("fotos_index.json");
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          if (Array.isArray(idxData)) PHOTOS_INDEX = idxData;
+          else if (idxData && Array.isArray(idxData.files)) PHOTOS_INDEX = idxData.files;
+          else if (idxData && Array.isArray(idxData.fotos)) PHOTOS_INDEX = idxData.fotos;
+        }
+      } catch (_) {}
+
+      let dbData = null;
+      let heroesData = null;
+      try {
+        const res = await fetch("database.json");
+        if (res.ok) dbData = await res.json();
+      } catch (_) {}
+      try {
+        const hRes = await fetch("HEROES_RAW.json");
+        if (hRes.ok) heroesData = await hRes.json();
+      } catch (_) {}
+
+      if (dbData) {
+        procesarBaseDeDatos(dbData, heroesData);
+      } else {
+        procesarBaseDeDatos({ gk: [], field: [] }, heroesData);
+      }
+      render();
+    }
+
+    iniciarApp();
+  </script>
+</body>
+</html>

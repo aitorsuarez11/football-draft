@@ -1,0 +1,39 @@
+{
+    "field": [
+        ["ICONOS", "Cristiano", "LW,ST", "ICONO", "Portugal", 99, 97, 98, 91, 98, 52, 96],
+        ["ICONOS", "Messi", "RW,CF", "ICONO", "Argentina", 99, 96, 96, 94, 98, 53, 94],
+        ["ICONOS", "Henry", "ST,LW", "ICONO", "France", 93, 88, 90, 89, 91, 48, 88], 
+        ["ICONOS", "Eusebio", "ST,RW", "ICONO", "Portugal", 91, 84, 89, 90, 92, 38, 82],
+        ["ICONOS", "Garrincha", "RW,LW", "ICONO", "Brazil", 90, 91, 85, 83, 89, 40, 80],
+        ["ICONOS", "Best", "RW,LW", "ICONO", "Northern Ireland", 91, 87, 91, 84, 89, 43, 83],
+        ["ICONOS", "Ronaldo", "ST,LW,RW", "ICONO", "Brazil", 97, 94, 97, 84, 93, 50, 90],
+        ["ICONOS", "Neymar Jr.", "LW,CF,RW", "ICONO", "Brazil", 97, 92, 94, 95, 98, 50, 84],
+        ["ICONOS", "Benzema", "ST,CF", "ICONO", "France", 94, 88, 95, 91, 94, 50, 88],
+
+        ["ICONOS", "Zidane", "CAM", "ICONO", "France", 97, 90, 96, 95, 96, 80, 90],
+        ["ICONOS", "Cruyff", "CAM,LW", "ICONO", "Netherlands", 95, 85, 91, 88, 92, 45, 84],
+        ["ICONOS", "Ronaldinho", "CAM,LW", "ICONO", "Brazil", 96, 93, 88, 93, 98, 49, 82],
+        ["ICONOS", "Iniesta", "CM,CAM", "ICONO", "Spain", 95, 82, 88, 96, 95, 81, 89],
+        ["ICONOS", "Xavi", "CM,CAM", "ICONO", "Spain", 94, 81, 84, 96, 88, 84, 86],
+        ["ICONOS", "Pirlo", "CM,CAM", "ICONO", "Italy", 93, 80, 86, 94, 93, 79, 87],
+        ["ICONOS", "Kroos", "CM,CDM", "ICONO", "Germany", 95, 80, 86, 97, 93, 82, 87],
+
+        ["ICONOS", "Roberto Carlos", "LB", "ICONO", "Brazil", 94, 92, 86, 88, 90, 85, 83],
+        ["ICONOS", "Maldini", "CB", "ICONO", "Italy", 95, 86, 74, 87, 72, 96, 94],
+        ["ICONOS", "Sergio Ramos", "CB", "ICONO", "Spain", 96, 89, 80, 86, 78, 98, 96],
+        ["ICONOS", "Piqué", "CB", "ICONO", "Spain", 94, 84, 72, 91, 74, 94, 92],
+        ["ICONOS", "Puyol", "CB", "ICONO", "Spain", 95, 86, 78, 85, 76, 96, 95],
+        ["ICONOS", "Beckenbauer", "CB,CDM", "ICONO", "Germany", 91, 84, 71, 85, 80, 94, 89],
+        ["ICONOS", "Cafu", "RB", "ICONO", "Brazil", 93, 95, 82, 89, 90, 84, 85],
+        ["ICONOS", "Carlos Alberto", "RB", "ICONO", "Brazil", 90, 86, 79, 84, 86, 89, 83]
+
+    ],
+    "gk": [
+        ["ICONOS", "Yashin", "GK", "ICONO", "Soviet Union", 95, 90, 92, 91, 93, 50, 90],
+        ["ICONOS", "Buffon", "GK", "ICONO", "Italy", 94, 89, 91, 90, 92, 49, 89],
+        ["ICONOS", "Casillas", "GK", "ICONO", "Spain", 93, 88, 90, 89, 91, 48, 88],
+        ["ICONOS", "Schmeichel", "GK", "ICONO", "Denmark", 92, 87, 89, 88, 90, 47, 87],
+        ["ICONOS", "Neuer", "GK", "ICONO", "Germany", 91, 86, 88, 87, 89, 46, 86], 
+        ["ICONOS", "Kahn", "GK", "ICONO", "Germany", 90, 85, 87, 86, 88, 45, 85]
+    ]
+}
